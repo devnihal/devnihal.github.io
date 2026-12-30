@@ -1,356 +1,529 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" prefix="og: https://ogp.me/ns#">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="mobile.css" />
-    <script src="./script.js" defer></script>
-    <title>My Portfolio</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#030303" />
+    <title>Mohammed Nihal · Developer &amp; Designer</title>
+    <meta
+      name="description"
+      content="I’m Mohammed Nihal, a full-stack developer and designer from Kasaragod, Kerala. Browse my web projects, games and graphic design work."
+    />
+    <link rel="canonical" href="https://devnihal.github.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mohammed Nihal" />
+    <meta property="og:url" content="https://devnihal.github.io/" />
+    <meta
+      property="og:title"
+      content="Mohammed Nihal · Full-stack developer &amp; designer"
+    />
+    <meta
+      property="og:description"
+      content="I’m Nihal, a developer and designer from Kasaragod, Kerala. Take a look at my web projects, games and graphic design work."
+    />
+    <meta
+      property="og:image"
+      content="https://devnihal.github.io/assets/nihal-eclipse.jpg"
+    />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Mohammed Nihal, full-stack developer and designer, beside a silver eclipse over a dark mountain ridge."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Mohammed Nihal · Full-stack developer &amp; designer"
+    />
+    <meta
+      name="twitter:description"
+      content="I’m Nihal, a developer and designer from Kasaragod, Kerala. Take a look at my web projects, games and graphic design work."
+    />
+    <meta
+      name="twitter:image"
+      content="https://devnihal.github.io/assets/nihal-eclipse.jpg"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Mohammed Nihal, full-stack developer and designer, beside a silver eclipse over a dark mountain ridge."
+    />
+    <link rel="icon" href="assets/mark.svg?v=9" />
+    <link
+      rel="preload"
+      href="assets/fonts/Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="preload" href="assets/mist.png" as="image" />
+    <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/scenes.css" />
+    <script defer src="scripts/projects.js"></script>
+    <script defer src="scripts/earth.js"></script>
+    <script defer src="scripts/motion.js"></script>
+    <script defer src="scripts/sky.js"></script>
+    <script defer src="scripts/dust.js"></script>
+    <script defer src="scripts/intro.js"></script>
+    <script defer src="scripts/interactions.js"></script>
+    <script defer src="scripts/site.js"></script>
   </head>
-  <body>
-    <div class="container">
-      <nav>
-        <div class="nav-content">
-          <div class="logo"><span class="glow2">.</span>DEVNIHAL</div>
-          <button class="hamburger-menu">
-            <div class="bar"></div>
-            <div class="bar"></div>
-            <div class="bar"></div>
-          </button>
-          <ul class="nav-links">
-            <li class="nav-link">
-              <a
-                href="#home"
-                class="uilink home-link"
-                onclick="section=updateSlider(this)"
-                data-section="home"
-                >Home</a
-              >
-            </li>
-            <li class="nav-link">
-              <a
-                href="#aboutme"
-                class="uilink abt-link"
-                data-section="aboutme"
-                onclick="updateSlider(this)"
-                >About Me</a
-              >
-            </li>
-            <li class="nav-link">
-              <a
-                href="#myskills"
-                class="uilink skills-link"
-                data-section="myskills"
-                onclick="updateSlider(this)"
-                >My Skills</a
-              >
-            </li>
-            <li class="nav-link">
-              <a
-                href="#myworks"
-                class="uilink works-link"
-                data-section="myworks"
-                onclick="updateSlider(this)"
-                >My Works</a
-              >
-            </li>
-            <li class="nav-link">
-              <a
-                href="#contact"
-                class="uilink contact-link"
-                data-section="contact"
-                onclick="updateSlider(this)"
-                >Contact</a
-              >
-            </li>
-            <div class="slider"></div>
-          </ul>
-        </div>
-      </nav>
-      <section class="lanading" id="home">
-        <div class="circle"></div>
-        <div class="grid"></div>
-        <div class="main-title">
-          <span class="prefix-head">Hi, I'm</span>
-          <span class="myname">
-            <span class="bubble" style="--i: 0">M</span>
-            <span class="bubble" style="--i: 1">o</span>
-            <span class="bubble" style="--i: 2">h</span>
-            <span class="bubble" style="--i: 3">a</span>
-            <span class="bubble" style="--i: 4">m</span>
-            <span class="bubble" style="--i: 5">m</span>
-            <span class="bubble" style="--i: 6">e</span>
-            <span class="bubble" style="--i: 7">d</span>
-            <span class="bubble" style="--i: 8">&nbsp;</span>
-            <span class="bubble" style="--i: 9">N</span>
-            <span class="bubble" style="--i: 10">i</span>
-            <span class="bubble" style="--i: 11">h</span>
-            <span class="bubble" style="--i: 12">a</span>
-            <span class="bubble" style="--i: 13">l</span>
-          </span>
-          <span class="sub-head">
-            Computer Science student passionate about building
-            <span> <span class="glow">impactful</span> software.</span>
-          </span>
-        </div>
-        <div href="" class="bt-txt">
-          <span class="hovlight"></span>
-          <span class="hovlight">I</span>
-          <span class="hovlight">N</span>
-          <span class="hovlight">N</span>
-          <span class="hovlight">O</span>
-          <span class="hovlight">V</span>
-          <span class="hovlight">A</span>
-          <span class="hovlight">T</span>
-          <span class="hovlight">E</span>
-          <span class="hovlight"></span>
-        </div>
-        <a href="#aboutme" class="learn-about-me-button">
-          <span class="whoamitext">About Me</span>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            height="40"
-            fill="white"
-            viewBox="0 0 448 512"
-          >
+  <body data-page="home">
+    <script>
+      document.body.classList.add("opening");
+      window.introFailsafe = setTimeout(
+        () => document.body.classList.remove("opening"),
+        12000,
+      );
+    </script>
+    <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+      <defs>
+        <symbol id="chain" viewBox="0 0 24 24">
+          <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <path
-              d="M201.4 137.4c12.5-12.5 32.8-12.5 45.3 0l160 160c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L224 205.3 86.6 342.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l160-160z"
+              d="M10 7l3-3a5 5 0 017 7l-3 3M14 17l-3 3a5 5 0 01-7-7l3-3M8 16l8-8"
             />
-          </svg>
-        </a>
-        <img src="./assets/avatar.png" class="my-avatar" alt="avatar" />
-      </section>
-      <section class="about-me lanading" id="aboutme">
-        <div class="abt-content">
-          <div class="text-content">
-            <h1 class="abt-head text-white">
-              <svg
-                viewBox="0 0 600 70"
-                width="100%"
-                height="100%"
-                style="display: block"
-              >
-                <text
-                  x="0"
-                  y="60"
-                  stroke="white"
-                  fill="transparent"
-                  stroke-width="0.1"
-                  class="stroke-fill-text"
-                >
-                  Who I Am
-                </text>
-              </svg>
-            </h1>
-            <p class="text-white abt-para">
-              <span class="fill-text-about">
-                I&apos;m Mohammed Nihal, a self-taught front-end developer and
-                graphic designer from Kasaragod, Kerala — currently pursuing
-                Computer Science and Engineering. I began by designing websites
-                and logos for small startups on a tight budget, driven by a
-                passion to support local ideas with great design. Now, I&apos;m
-                exploring everything from UI development to native tools, always
-                learning and building with curiosity. I care deeply about
-                thoughtful, secure, and human-centered software.</span
-              >
-            </p>
-            <br /><br />
-            <h3 class="text-white my-vision-title">My Vision</h3>
-            <p class="text-white my-vision-content">
-              To master programming at a fundamental level and build secure,
-              intelligent systems that solve real-world problems — with clarity,
-              care, and creativity.
-            </p>
-            <br />
-            <h3 class="text-white my-mission-title">My Mission</h3>
-            <p class="text-white my-mission-content">
-              To continuously learn, design, and develop tools that empower
-              people — combining thoughtful interfaces with powerful, reliable
-              code that makes technology feel intuitive and meaningful.
-            </p>
-          </div>
-          <img src="./assets/avhead.png" class="abt-avatar" alt="avt" />
-        </div>
-      </section>
-      <section class="lanading" id="myskills">
-        <div class="skils-cont">
-          <h1 class="text-white my-skills-title">My Toolbox</h1>
-          <div class="skils-card-container">
-            <div class="skill-card hidden" style="--i: 1; --e: 14">
-              <img src="./assets/Python.svg" alt="" />
-              <h3 class="text-white">Python</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 2; --e: 13">
-              <img src="./assets/HTML5_log.svg" alt="" />
-              <h3 class="text-white">HTML</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 3; --e: 12">
-              <img src="./assets/CSS3_logo.svg" alt="" />
-              <h3 class="text-white">CSS</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 4; --e: 11">
-              <img src="./assets/js.svg" alt="" />
-              <h3 class="text-white">JavaScript</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 5; --e: 10">
-              <img src="./assets/React-icon.svg" alt="" />
-              <h3 class="text-white">React</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 6; --e: 9">
-              <img src="./assets/Node.js_logo.svg" alt="" />
-              <h3 class="text-white">Node.js</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 7; --e: 8">
-              <img src="./assets/mysql.svg" alt="" />
-              <h3 class="text-white">MySQL</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 8; --e: 7">
-              <img src="./assets/PHP-logo.svg" alt="" />
-              <h3 class="text-white">PHP</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 9; --e: 6">
-              <img src="./assets/Tux.svg" alt="" />
-              <h3 class="text-white">Linux</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 10; --e: 5">
-              <img src="./assets/git.svg" alt="" />
-              <h3 class="text-white">Git</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 11; --e: 4">
-              <img src="./assets/Inkscape_Logo.svg" alt="" />
-              <h3 class="text-white">Inkscape</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 12; --e: 3">
-              <img src="./assets/Photopea_logo.svg" alt="" />
-              <h3 class="text-white">Photopea</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 13; --e: 2">
-              <img src="./assets/Figma-logo.svg" alt="" />
-              <h3 class="text-white">Figma</h3>
-            </div>
-            <div class="skill-card hidden" style="--i: 14; --e: 1">
-              <img src="./assets/vscode.svg" alt="" />
-              <h3 class="text-white">VSCode</h3>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="lanading" id="myworks">
-        <div class="works-container">
-          <h1 class="text-white my-skills-title">
-            <img src="./assets/typin.png" class="typin-image" alt="" />
-            MY PROJECTS
-          </h1>
-          <div class="works-box">
-            <div class="work-card hidden" style="--i: 1; --e: 7">
-              <img src="./assets/kasaroam.png" alt="" />
-              <h3 class="text-white" class="work-cap">LOGO - Kasaroam</h3>
-            </div>
-            <div class="work-card hidden" style="--i: 2; --e: 6">
-              <img src="./assets/coders.png" alt="" />
-              <h3 class="text-white" class="work-cap">LOGO - Coders Club</h3>
-            </div>
-            <div class="work-card hidden" style="--i: 3; --e: 5">
-              <img src="./assets/two sisters.png" alt="" />
-              <h3 class="text-white" class="work-cap">LOGO - Two Sisters</h3>
-            </div>
-            <div class="work-card hidden" style="--i: 4; --e: 4">
-              <img src="./assets/canny-ray.png" alt="" />
-              <h3 class="text-white" class="work-cap">LOGO - Canny Ray</h3>
-            </div>
-            <div class="work-card hidden" style="--i: 5; --e: 3">
-              <img src="./assets/cannyray.png" alt="" />
-              <h3 class="text-white" class="work-cap">Website - Canny Ray</h3>
-            </div>
-            <div class="work-card hidden" style="--i: 6; --e: 2">
-              <img src="./assets/le-ash.png" alt="" />
-              <h3 class="text-white" class="work-cap">Website - le-ash</h3>
-            </div>
-            <div class="work-card hidden" style="--i: 7; --e: 1">
-              <div class="dual-poster">
-                <img src="./assets/grc.png" alt="" />
-                <img src="./assets/gri.png" alt="" />
-              </div>
-              <h3 class="text-white" class="work-cap">Posters - GoldRock</h3>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="lanading" id="contact">
-        <div class="contact-container">
-          <h1 class="text-white my-skills-title">Contact Me</h1>
-          <form
-            class="contact-form"
-            action="https://script.google.com/macros/s/AKfycbw5KFudThaiejaN_lEGTES9KukGXDh_ZlEgdI0cXblhnVxgpRXDxhmOK8ns-4NkmpQ7/exec"
-            method="POST"
-            onsubmit="handleFormSubmit(event)"
-          >
-            <input
-              type="text"
-              name="name"
-              placeholder="Your Name"
-              class="hidden"
-              style="--i: 1; --e: 4"
-            />
-            <input
-              type="email"
-              name="email"
-              placeholder="Your Email"
-              class="hidden"
-              style="--i: 2; --e: 3"
-            />
-            <textarea
-              name="message"
-              placeholder="Your Message"
-              class="hidden"
-              style="--i: 3; --e: 2"
-            ></textarea>
-            <button type="submit" class="hidden" style="--i: 4; --e: 1">
-              Send Message
-            </button>
-          </form>
-        </div>
-      </section>
-      <footer class="site-footer">
-        <div class="footer-content">
-          <p>&copy; 2025 Mohammed Nihal. All rights reserved.</p>
-          <div class="social-links">
-            <a href="https://linkedin.com/in/devnihal" class="social-link">
-              <img src="./assets/LinkedIn_icon.svg" width="50" alt="linkedin" />
-            </a>
-            <a href="https://github.com/devnihal" class="social-link">
-              <img
-                src="./assets/github-mark-white.svg"
-                width="50"
-                alt="github"
+          </g>
+        </symbol>
+        <symbol id="star" viewBox="0 0 40 40">
+          <path
+            d="M20 0Q21 19 40 20Q21 21 20 40Q19 21 0 20Q19 19 20 0"
+            fill="currentColor"
+          />
+        </symbol>
+        <symbol id="workArrow" viewBox="0 0 46 24">
+          <path d="M2 12H43M34 4L43 12L34 20" />
+        </symbol>
+        <symbol id="moon" viewBox="0 0 24 24">
+          <path
+            d="M20.9 14.3A9.5 9.5 0 0 1 9.7 3.1a9.25 9.25 0 1 0 11.2 11.2Z"
+          />
+          <path d="M16.9 3.4v5.2m-2.6-2.6h5.2" />
+        </symbol>
+        <symbol id="letter" viewBox="0 0 24 24">
+          <rect x="2" y="4.5" width="20" height="15" rx="2.5" />
+          <path d="m3 6 7.7 6.1q1.3 1 2.6 0L21 6" />
+        </symbol>
+        <symbol id="duplicate" viewBox="0 0 24 24">
+          <rect x="8" y="8" width="13" height="13" rx="2.5" />
+          <path
+            d="M15.8 5V4.2Q15.8 2.5 14 2.5H5Q2.5 2.5 2.5 5V14Q2.5 16 5 16"
+          />
+        </symbol>
+        <symbol id="confirmed" viewBox="0 0 24 24">
+          <path d="m4 13 5 5L20 6" />
+        </symbol>
+        <symbol id="external" viewBox="0 0 24 24">
+          <path d="M5 19 19 5M6 5H19V18" />
+        </symbol>
+        <symbol id="close" viewBox="0 0 24 24">
+          <path
+            d="m5 5 14 14M5 19 19 5"
+            stroke="currentColor"
+            stroke-width="1.45"
+          />
+        </symbol>
+        <symbol id="world" viewBox="0 0 24 24">
+          <g stroke="currentColor" fill="none" stroke-width="1.25">
+            <circle cx="12" cy="12" r="10" />
+            <ellipse cx="12" cy="12" rx="4.6" ry="10" />
+            <path d="M2 12h20M4 6q8 4 16 0M4 18q8-4 16 0" />
+          </g>
+        </symbol>
+        <symbol id="github" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            d="M12 .8A11.45 11.45 0 0 0 8.4 23.1c.57.1.78-.25.78-.55v-2.13c-3.18.69-3.85-1.35-3.85-1.35-.52-1.33-1.27-1.68-1.27-1.68-1.04-.71.08-.69.08-.69 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.33.96.1-.74.4-1.25.72-1.53-2.54-.28-5.21-1.27-5.21-5.66 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.45.12-3.04 0 0 .96-.31 3.15 1.17a11 11 0 0 1 5.74 0c2.19-1.48 3.15-1.17 3.15-1.17.63 1.59.24 2.75.12 3.04.73.8 1.18 1.83 1.18 3.08 0 4.4-2.68 5.37-5.23 5.65.41.36.78 1.06.78 2.14v3.11c0 .3.21.66.79.55A11.45 11.45 0 0 0 12 .8Z"
+          />
+        </symbol>
+        <symbol id="linkedin" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            d="M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm1.4 8.4V20H8V9.4Zm1.8-5.5a2.05 2.05 0 1 0 0 4.1 2.05 2.05 0 0 0 0-4.1ZM10 9.4V20h3.5v-5.56c0-3.06 3.35-3.33 3.35 0V20h3.5v-6.6c0-5-5.25-4.99-6.89-2.6V9.4Z"
+            fill-rule="evenodd"
+          />
+        </symbol>
+        <symbol id="twitter" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            d="M1 2h6.8l5.6 7.5L20 2h2.6l-8.03 9L23 22h-6.7l-6-7.95L3.23 22H.6L9 12.6Zm3.6 1.7L17.2 20.3h2.25L6.94 3.7Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <div class="land" aria-hidden="true">
+      <div class="world">
+        <img class="sun" src="assets/mist.png" alt="" fetchpriority="high" />
+        <canvas id="air"></canvas>
+        <canvas id="traveller" width="420" height="210"></canvas>
+      </div>
+    </div>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="shade"></div>
+    <header>
+      <a href="#home" aria-label="Mohammed Nihal, home" class="brand">
+        <svg viewBox="-3 -5 218 124" aria-hidden="true">
+          <defs>
+            <linearGradient
+              id="silver"
+              gradientUnits="userSpaceOnUse"
+              x1="-32"
+              y1="0"
+              x2="32"
+              y2="0"
+            >
+              <stop stop-color="white" stop-opacity="0" />
+              <stop offset=".5" stop-color="white" />
+              <stop offset="1" stop-color="white" stop-opacity="0" />
+            </linearGradient>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink0"
+            >
+              <path
+                style="--at: 0ms; --time: 248ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M4 64C8 50 34 24 40 37Q25 68 11 112"
               />
-            </a>
-            <a href="https://x.com/devnihal_" class="social-link">
-              <img src="./assets/X_logo.svg" width="50" alt="X" />
-            </a>
-          </div>
-        </div>
-      </footer>
-    </div>
-    <div class="custom-scrollbar" id="custom-scrollbar"></div>
-    <div id="success-modal" class="modal-hidden">
-      <div class="modal-content">
-        <h2 class="text-white">Success!</h2>
-        <p class="text-white">
-          Your message has been sent. Thank you for reaching out!
-        </p>
-        <button id="close-modal-btn">Close</button>
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink1"
+            >
+              <path
+                style="--at: 166ms; --time: 315ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M39 35Q44 66 57 92Q79 35 99 9"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink2"
+            >
+              <path
+                style="--at: 525ms; --time: 134ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M66 84L78 70Q65 92 90 72"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink3"
+            >
+              <path
+                style="--at: 603ms; --time: 180ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M82 82C92 64 108 46 105 56Q103 61 88 72Q105 59 97 74Q98 77 110 68"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink4"
+            >
+              <path
+                style="--at: 762ms; --time: 130ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M119 66C116 59 100 75 106 75Q110 76 120 63Q112 81 133 62"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink5"
+            >
+              <path
+                style="--at: 867ms; --time: 259ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M118 73C135 61 169 27 163 26C154 25 119 73 131 73"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink6"
+            >
+              <path
+                style="--at: 1090ms; --time: 218ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M127 65C119 91 176 43 208 47"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink7"
+            >
+              <path
+                style="--at: 1182ms; --time: 92ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M69 94L101 86"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink8"
+            >
+              <path
+                style="--at: 1170ms; --time: 88ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M79 66L81 62"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink9"
+            >
+              <path
+                style="--at: 1212ms; --time: 160ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M54 21L51 12Q55 16 62 5Q64 11 74 5L73 11 M58 23Q64 18 70 18M68 21Q54 26 64 26"
+              />
+            </mask>
+            <mask
+              maskUnits="userSpaceOnUse"
+              x="-10"
+              y="-12"
+              width="250"
+              height="160"
+              id="ink10"
+            >
+              <path
+                style="--at: 1360ms; --time: 115ms"
+                stroke="#fff"
+                stroke-width="20"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                fill="none"
+                pathLength="1"
+                d="M48 8L61 0L74 0"
+              />
+            </mask>
+          </defs>
+          <g id="autograph" fill="currentColor">
+            <path
+              mask="url(#ink0)"
+              d="M3 65C4 54 39 20 41 36C42 40 22 79 10 115C12 98 36 44 38 36C36 29 10 51 3 65Z"
+            />
+            <path
+              mask="url(#ink1)"
+              d="M38 35Q40 30 41 37C43 49 51 77 57 88C65 63 86 24 99 10Q102 7 101 11C86 31 63 73 58 93Q57 97 55 92C47 75 39 44 38 35Z"
+            />
+            <path
+              mask="url(#ink2)"
+              d="M65 85Q79 67 79 70C79 72 71 81 74 81C79 81 87 74 92 70C85 78 75 86 72 83C70 82 71 79 74 75L66 85Z"
+            />
+            <path
+              mask="url(#ink3)"
+              d="M80 83C84 75 99 51 105 52C111 53 95 70 87 74Q94 69 99 61Q105 54 104 54Q101 54 88 74Q105 58 98 73Q98 76 110 67C102 77 92 81 97 70Q98 66 90 74Q83 82 82 83Z"
+            />
+            <path
+              mask="url(#ink4)"
+              d="M119 66C113 63 103 76 107 74C110 74 117 64 120 62Q123 61 119 68Q115 76 134 61C126 72 111 81 117 67C115 70 108 78 104 76C99 72 117 57 119 66Z"
+            />
+            <path
+              mask="url(#ink5)"
+              d="M118 73C137 58 168 21 160 27C148 35 131 59 129 65L126 65C132 49 161 16 164 24C168 33 132 65 118 73Z"
+            />
+            <path
+              mask="url(#ink6)"
+              d="M126 65C118 94 178 44 209 48C184 41 123 86 129 65Z"
+            />
+            <path
+              mask="url(#ink7)"
+              d="M68 94Q69 92 103 86L70 95Q67 97 68 94Z"
+            />
+            <path mask="url(#ink8)" d="M79 65Q79 62 82 62Q84 64 80 66Z" />
+            <path
+              mask="url(#ink9)"
+              d="M53 22L50 13Q49 10 53 12C58 15 60 4 62 4Q64 4 65 9C68 8 77 -1 74 8L73 12Q71 14 72 7C63 14 64 11 62 7C58 12 57 16 52 14L54 20Z M56 22Q62 15 72 17Q63 18 56 22Z M68 22C68 20 51 30 65 25Q57 30 58 26C58 23 72 16 69 22Z"
+            />
+            <path
+              mask="url(#ink10)"
+              d="M46 8C44 5 51 6 49 8Q47 9 46 8Z M60 0Q60 -3 63 -1Q64 2 60 0Z M73 1Q71 -2 75 -1Q78 1 73 1Z"
+            />
+          </g>
+          <use
+            href="#autograph"
+            class="reflection"
+            stroke="url(#silver)"
+            stroke-width="2.3"
+            stroke-linejoin="round"
+          />
+          <path
+            class="crownLight"
+            fill="white"
+            d="M61 -11Q62 -1 71 0Q62 1 61 11Q60 1 51 0Q60 -1 61 -11Z"
+          />
+        </svg>
+      </a>
+      <nav id="nav">
+        <a href="#work">Work</a><a href="#gallery">Gallery</a
+        ><a href="#about">About</a><a href="#contact">Contact</a>
+      </nav>
+      <div class="atmosphere">
+        <button
+          id="still"
+          aria-label="Pause motion"
+          title="Pause motion"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 30 30">
+            <circle cx="15" cy="15" r="12" opacity=".55" />
+            <path d="M12 11v8M18 11v8" />
+            <path d="M12 10l8 5-8 5Z" />
+          </svg></button
+        ><button id="sound" aria-pressed="false" aria-label="Toggle sound">
+          <span class="wave"
+            ><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+          ><span>Sound off</span>
+        </button>
       </div>
-    </div>
-    <div id="error-modal" class="modal-hidden">
-      <div class="modal-content">
-        <h2 class="text-white">Error!</h2>
-        <p class="text-white">
-          Oops! Something went wrong. Please try again later.
-        </p>
-        <button id="close-error-modal-btn">Close</button>
+      <button
+        class="menu"
+        aria-expanded="false"
+        aria-controls="nav"
+        aria-label="Menu"
+      >
+        <i></i><i></i>
+      </button>
+    </header>
+    <main id="stage" aria-live="polite" tabindex="-1">
+      <section class="copy home">
+        <h1>
+          <span class="hello">Hi, I’m</span> <span>Mohammed</span>
+          <em>Nihal.</em>
+        </h1>
+        <p class="role">Full-stack developer &amp; designer</p>
+        <a class="sectionLink workLink" href="#work"
+          ><span class="actionText">Explore my work</span
+          ><svg aria-hidden="true"><use href="#workArrow" /></svg
+        ></a>
+      </section>
+    </main>
+    <button id="touch" aria-label="Release a solar flare"></button>
+    <footer>
+      <div class="social">
+        <a
+          href="https://github.com/devnihal"
+          target="_blank"
+          rel="noopener"
+          aria-label="GitHub"
+          ><svg><use href="#github" /></svg></a
+        ><a
+          href="https://linkedin.com/in/devnihal"
+          target="_blank"
+          rel="noopener"
+          aria-label="LinkedIn"
+          ><svg><use href="#linkedin" /></svg></a
+        ><a
+          href="https://x.com/devnihal_"
+          target="_blank"
+          rel="noopener"
+          aria-label="X"
+          ><svg><use href="#twitter" /></svg
+        ></a>
       </div>
-    </div>
+      <div class="sequence"></div>
+      <div id="local">
+        <svg><use href="#world" /></svg>Kerala, IN <time></time>
+      </div>
+    </footer>
+    <noscript
+      >Enable JavaScript to explore my work. Email
+      reach.mohammednihalaa@gmail.com.</noscript
+    >
   </body>
 </html>
