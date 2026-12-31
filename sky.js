@@ -241,6 +241,15 @@ const cosmos = (() => {
     phone = false,
     atlasSize = 0,
     stale = true;
+  // Preserve the orbital radius and the visual anchor. Fit only the
+  // landscape to the view, including headroom for pointer parallax.
+  function positionWorld(x, y, z) {
+    const compactView = phone || w <= 1080 || h <= 540;
+    const coverage = Math.max((w - ox - x + 12) / 0.286, (ox + x + 12) / 0.714);
+    const sx = compactView && worldWidth ? Math.max(z, coverage / worldWidth) : z;
+    base.style.transform = 'translate(' + (x - ax * 13) + 'px,' + (y - ay * 9) + 'px) scale(' + sx + ',' + z + ')';
+    figure.canvas.style.transform = sx === z ? '' : 'scaleX(' + z / sx + ')';
+  }
   function resize() {
     w = innerWidth;
     h = innerHeight;
@@ -258,6 +267,7 @@ const cosmos = (() => {
     ox = w * (phone ? 0.5 : w <= 1080 ? 0.73 : 0.714);
     oy = h * (phone ? 0.26 : h <= 540 ? 0.46 : 0.42);
     worldWidth = base.offsetWidth;
+    positionWorld(camera, ascend, 1 + zoom);
     size = worldWidth * 0.129;
     if (phone && ["about", "after-hours"].includes(document.body.dataset.page)) size = h * 0.75 * 0.129;
     if (phone && works.includes(document.body.dataset.page)) size = Math.min(h * 0.82, w * 1.66) * 0.129;
@@ -994,6 +1004,7 @@ const cosmos = (() => {
       if (!document.hidden) burst(ms);
       return;
     }
+    if (document.body.classList.contains("inStudio")) return;
     const resting = ms - activity > 8000,
       quiet = locked();
     if (document.hidden || (!stale && quiet && sceneTime === 3)) return;
@@ -1043,8 +1054,7 @@ const cosmos = (() => {
     ay += (dy - ay) * 0.083;
     const destZoom = phone ? size / (worldWidth * 0.129) : mode === "home" ? 1 : 1.035;
     zoom += (destZoom - 1 - zoom) * (quiet ? 1 : 0.054);
-    base.style.transform =
-      "translate(" + (camera - ax * 13) + "px," + (ascend - ay * 9) + "px) scale(" + (1 + zoom) + ")";
+    positionWorld(camera, ascend, 1 + zoom);
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "white";
     const skyWind = windField.read(ms);
@@ -1078,6 +1088,9 @@ const cosmos = (() => {
   requestAnimationFrame(frame);
   return {
     opening,
+    sampleFigure() {
+      return P.slice(0,count).filter(p => p.b > 0.025).map(p=>[p.x*w+(p.dx||0),p.y*h+(p.dy||0)]);
+    },
     spin,
     erupt,
     target,

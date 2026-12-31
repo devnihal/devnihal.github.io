@@ -83,7 +83,7 @@ document.addEventListener("visibilitychange", () => {
   if (audio && !muted) document.hidden ? audio.suspend() : audio.resume();
 });
 document.addEventListener("click", (e) => {
-  if (e.target.closest("button,a") !== sound && e.target.closest("button,a")) ping();
+  if (!Studio.active && !e.target.closest(".berryLink") && e.target.closest("button,a") !== sound && e.target.closest("button,a")) ping();
 });
 function toggleNav(open) {
   body.classList.toggle("opened", open);
@@ -105,7 +105,7 @@ function toggleNav(open) {
 }
 menu.onclick = () => toggleNav(!body.classList.contains("opened"));
 document.addEventListener("click", (e) => {
-  if (e.target.closest("a")) toggleNav(false);
+  if (!Studio.active && e.target.closest("a")) toggleNav(false);
 });
 portrait.onchange = () => {
   toggleNav(false);
@@ -287,11 +287,13 @@ function mount(id) {
   } else if (id === "after-hours") {
     copy(
       `<h2>After <em>hours</em></h2>
-       <p>Most evenings, I’m either reading, playing a game or tinkering with a beat in FL Studio.</p>
+       <p>Most evenings, I’m either reading, playing a game or tinkering with a beat in <a class="berryLink" href="#after-hours/studio" aria-label="FL Studio, open Nihal’s music studio"><span>FL Studio</span>${icon("fruit")}<i aria-hidden="true"></i></a>.</p>
        <p>I’m always up for a game of chess. Go easy on me, though.</p>`,
       "bio",
     );
     action("Play with the knight", activateBoard);
+    Studio.prepare();
+    bind(".berryLink",Studio.enter);
   } else {
     copy(
       `<h2>Get in <em>touch</em></h2>
@@ -514,6 +516,8 @@ function signName() {
 })();
 let mode = "";
 function route() {
+  if(Studio.route())return;
+
   const [h, sub] = location.hash.slice(1).split("/"),
     id = order.includes(h) ? h : "home";
   const part = id === "gallery" && sub === "focus" ? "focus" : "";
@@ -579,6 +583,7 @@ function route() {
     }
     hit.style.pointerEvents = "";
     changing = false;
+    if(id==="after-hours" && location.hash==="#after-hours/studio") Studio.route();
     if (body.classList.contains("instant")) {
       stage.focus({ preventScroll: true });
       requestAnimationFrame(() => body.classList.remove("instant"));
@@ -593,7 +598,7 @@ sequence("home");
 cosmos.opening(route);
 
 function jump(sign) {
-  if (changing || mode || body.classList.contains("opened")) return;
+  if (Studio.active || changing || mode || body.classList.contains("opened")) return;
   const i = order.indexOf(screenId);
   if (order[i + sign]) location.hash = order[i + sign];
 }
@@ -611,7 +616,7 @@ let locked = 0,
 addEventListener(
   "wheel",
   (e) => {
-    if (mode || e.ctrlKey || !atEdge(e.target, e.deltaY)) return;
+    if (Studio.active || mode || e.ctrlKey || !atEdge(e.target, e.deltaY)) return;
     let now = performance.now();
     if (now - lastWheel > 170) acc = 0;
     if (now < locked) {
@@ -633,6 +638,7 @@ let touchStart, swipeForward, swipeBack;
 addEventListener(
   "touchstart",
   (e) => {
+    if(Studio.active){touchStart=null;return}
     swipeForward = atEdge(e.target, 1);
     swipeBack = atEdge(e.target, -1);
     touchStart = e.touches.length === 1 && !mode && !e.target.closest(".starboard") ? e.touches[0] : null;
@@ -664,6 +670,7 @@ addEventListener(
   { passive: true },
 );
 addEventListener("keydown", (e) => {
+  if (Studio.active) return;
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (body.classList.contains("opening")) return;
   if (e.key === "Escape") {

@@ -1171,3 +1171,14 @@ body .magnetic {
 body.still .brand :is(.reflection, .crownLight) {
   display: none;
 }
+
+.berryLink {display:inline-flex; align-items:center; gap:.24em;white-space:nowrap;vertical-align:baseline;color:white;isolation:isolate}
+.berryLink span{border-bottom:1px dotted #ffffff6b;line-height:1.16}
+.berryLink svg{align-self:center;width:1.18em;height:1.32em;margin-block:-.2em;transform:rotate(14deg);transition:transform .6s var(--curve),filter .6s}
+.berryLink:hover svg,.berryLink:focus-visible svg{transform:rotate(-14deg) scale(1.12);filter:drop-shadow(0 0 6px #fff8)}
+.berryLink:before{content:"";position:absolute;inset:-.38em 0}
+.berryLink i,.berryLink i:before,.berryLink i:after{width:2px;height:2px;position:absolute;border-radius:50%;background:#fff;right:.18em;top:.16em;animation:berryMote 3.4s ease-out infinite;pointer-events:none;opacity:0}
+.berryLink i:before,.berryLink i:after{content:"";top:.35em;right:-.22em;animation-delay:.3s}
+.berryLink i:after{right:.62em;animation-delay:.52s}
+@keyframes berryMote{0%,50%{transform:translate(0,0);opacity:0}67%{opacity:.94}100%{transform:translate(.32em,-.8em);opacity:0}}
+@media (prefers-reduced-motion: reduce){.berryLink i{display:none}}

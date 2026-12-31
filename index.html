@@ -2,10 +2,7 @@
 <html lang="en" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#030303" />
     <title>Mohammed Nihal · Developer &amp; Designer</title>
     <meta
@@ -16,18 +13,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mohammed Nihal" />
     <meta property="og:url" content="https://devnihal.github.io/" />
-    <meta
-      property="og:title"
-      content="Mohammed Nihal · Full-stack developer &amp; designer"
-    />
+    <meta property="og:title" content="Mohammed Nihal · Full-stack developer &amp; designer" />
     <meta
       property="og:description"
       content="I’m Nihal, a developer and designer from Kasaragod, Kerala. Take a look at my web projects, games and graphic design work."
     />
-    <meta
-      property="og:image"
-      content="https://devnihal.github.io/assets/nihal-eclipse.jpg"
-    />
+    <meta property="og:image" content="https://devnihal.github.io/assets/nihal-eclipse.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -36,72 +27,51 @@
       content="Mohammed Nihal, full-stack developer and designer, beside a silver eclipse over a dark mountain ridge."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:title"
-      content="Mohammed Nihal · Full-stack developer &amp; designer"
-    />
+    <meta name="twitter:title" content="Mohammed Nihal · Full-stack developer &amp; designer" />
     <meta
       name="twitter:description"
       content="I’m Nihal, a developer and designer from Kasaragod, Kerala. Take a look at my web projects, games and graphic design work."
     />
-    <meta
-      name="twitter:image"
-      content="https://devnihal.github.io/assets/nihal-eclipse.jpg"
-    />
+    <meta name="twitter:image" content="https://devnihal.github.io/assets/nihal-eclipse.jpg" />
     <meta
       name="twitter:image:alt"
       content="Mohammed Nihal, full-stack developer and designer, beside a silver eclipse over a dark mountain ridge."
     />
     <link rel="icon" href="assets/mark.svg?v=9" />
-    <link
-      rel="preload"
-      href="assets/fonts/Regular.ttf"
-      as="font"
-      type="font/ttf"
-      crossorigin
-    />
+    <link rel="preload" href="assets/fonts/Regular.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="assets/mist.png" as="image" />
-    <link rel="stylesheet" href="styles/style.css" />
-    <link rel="stylesheet" href="styles/scenes.css" />
-    <script defer src="scripts/projects.js"></script>
-    <script defer src="scripts/earth.js"></script>
-    <script defer src="scripts/motion.js"></script>
-    <script defer src="scripts/sky.js"></script>
-    <script defer src="scripts/dust.js"></script>
-    <script defer src="scripts/intro.js"></script>
-    <script defer src="scripts/interactions.js"></script>
-    <script defer src="scripts/site.js"></script>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="scenes.css" />
+    <script defer src="projects.js"></script>
+    <script defer src="earth.js"></script>
+    <script defer src="motion.js"></script>
+    <script defer src="sky.js"></script>
+    <script defer src="dust.js"></script>
+    <script defer src="intro.js"></script>
+    <script defer src="interactions.js"></script>
+    <script defer src="orchestra.js"></script>
+    <script defer src="site.js"></script>
   </head>
   <body data-page="home">
     <script>
       document.body.classList.add("opening");
-      window.introFailsafe = setTimeout(
-        () => document.body.classList.remove("opening"),
-        12000,
-      );
+      window.introFailsafe = setTimeout(() => document.body.classList.remove("opening"), 12000);
     </script>
     <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
       <defs>
         <symbol id="chain" viewBox="0 0 24 24">
           <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-            <path
-              d="M10 7l3-3a5 5 0 017 7l-3 3M14 17l-3 3a5 5 0 01-7-7l3-3M8 16l8-8"
-            />
+            <path d="M10 7l3-3a5 5 0 017 7l-3 3M14 17l-3 3a5 5 0 01-7-7l3-3M8 16l8-8" />
           </g>
         </symbol>
         <symbol id="star" viewBox="0 0 40 40">
-          <path
-            d="M20 0Q21 19 40 20Q21 21 20 40Q19 21 0 20Q19 19 20 0"
-            fill="currentColor"
-          />
+          <path d="M20 0Q21 19 40 20Q21 21 20 40Q19 21 0 20Q19 19 20 0" fill="currentColor" />
         </symbol>
         <symbol id="workArrow" viewBox="0 0 46 24">
           <path d="M2 12H43M34 4L43 12L34 20" />
         </symbol>
         <symbol id="moon" viewBox="0 0 24 24">
-          <path
-            d="M20.9 14.3A9.5 9.5 0 0 1 9.7 3.1a9.25 9.25 0 1 0 11.2 11.2Z"
-          />
+          <path d="M20.9 14.3A9.5 9.5 0 0 1 9.7 3.1a9.25 9.25 0 1 0 11.2 11.2Z" />
           <path d="M16.9 3.4v5.2m-2.6-2.6h5.2" />
         </symbol>
         <symbol id="letter" viewBox="0 0 24 24">
@@ -110,22 +80,17 @@
         </symbol>
         <symbol id="duplicate" viewBox="0 0 24 24">
           <rect x="8" y="8" width="13" height="13" rx="2.5" />
-          <path
-            d="M15.8 5V4.2Q15.8 2.5 14 2.5H5Q2.5 2.5 2.5 5V14Q2.5 16 5 16"
-          />
+          <path d="M15.8 5V4.2Q15.8 2.5 14 2.5H5Q2.5 2.5 2.5 5V14Q2.5 16 5 16" />
         </symbol>
-        <symbol id="confirmed" viewBox="0 0 24 24">
-          <path d="m4 13 5 5L20 6" />
-        </symbol>
-        <symbol id="external" viewBox="0 0 24 24">
-          <path d="M5 19 19 5M6 5H19V18" />
-        </symbol>
+        <symbol id="confirmed" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6" /></symbol>
+        <symbol id="fruit" viewBox="0 0 36 40">
+          <path d="M18 11C7 8 1 14 4.5 23C7 30 11.7 37 15.3 37Q22 37 30.5 23C36 12 27 8.5 18 11Z" stroke="currentColor" fill="none" stroke-width="2"/>
+          <path d="M18 10Q10 10 2 8Q10 2 18 10Q17 2 25 1Q24 7 18 10Q27 2 34 10Q28 8 18 10Z" stroke="currentColor" fill="currentColor" stroke-linejoin="round" stroke-width="1.4"/>
+          <path d="M9 18q0-2 2-3m4 2 .2 1.4m6-1.4-.2 1.4M10 22l.5 1.5M17 22v1.5M24 22l-.7 1.5M14 28l.3 1.6M20 28l-.6 1.5" stroke="currentColor" stroke-linecap="round" stroke-width="2" fill="none"/>
+      </symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5H19V18" /></symbol>
         <symbol id="close" viewBox="0 0 24 24">
-          <path
-            d="m5 5 14 14M5 19 19 5"
-            stroke="currentColor"
-            stroke-width="1.45"
-          />
+          <path d="m5 5 14 14M5 19 19 5" stroke="currentColor" stroke-width="1.45" />
         </symbol>
         <symbol id="world" viewBox="0 0 24 24">
           <g stroke="currentColor" fill="none" stroke-width="1.25">
@@ -170,26 +135,12 @@
       <a href="#home" aria-label="Mohammed Nihal, home" class="brand">
         <svg viewBox="-3 -5 218 124" aria-hidden="true">
           <defs>
-            <linearGradient
-              id="silver"
-              gradientUnits="userSpaceOnUse"
-              x1="-32"
-              y1="0"
-              x2="32"
-              y2="0"
-            >
+            <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="-32" y1="0" x2="32" y2="0">
               <stop stop-color="white" stop-opacity="0" />
               <stop offset=".5" stop-color="white" />
               <stop offset="1" stop-color="white" stop-opacity="0" />
             </linearGradient>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink0"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink0">
               <path
                 style="--at: 0ms; --time: 248ms"
                 stroke="#fff"
@@ -201,14 +152,7 @@
                 d="M4 64C8 50 34 24 40 37Q25 68 11 112"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink1"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink1">
               <path
                 style="--at: 166ms; --time: 315ms"
                 stroke="#fff"
@@ -220,14 +164,7 @@
                 d="M39 35Q44 66 57 92Q79 35 99 9"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink2"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink2">
               <path
                 style="--at: 525ms; --time: 134ms"
                 stroke="#fff"
@@ -239,14 +176,7 @@
                 d="M66 84L78 70Q65 92 90 72"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink3"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink3">
               <path
                 style="--at: 603ms; --time: 180ms"
                 stroke="#fff"
@@ -258,14 +188,7 @@
                 d="M82 82C92 64 108 46 105 56Q103 61 88 72Q105 59 97 74Q98 77 110 68"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink4"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink4">
               <path
                 style="--at: 762ms; --time: 130ms"
                 stroke="#fff"
@@ -277,14 +200,7 @@
                 d="M119 66C116 59 100 75 106 75Q110 76 120 63Q112 81 133 62"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink5"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink5">
               <path
                 style="--at: 867ms; --time: 259ms"
                 stroke="#fff"
@@ -296,14 +212,7 @@
                 d="M118 73C135 61 169 27 163 26C154 25 119 73 131 73"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink6"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink6">
               <path
                 style="--at: 1090ms; --time: 218ms"
                 stroke="#fff"
@@ -315,14 +224,7 @@
                 d="M127 65C119 91 176 43 208 47"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink7"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink7">
               <path
                 style="--at: 1182ms; --time: 92ms"
                 stroke="#fff"
@@ -334,14 +236,7 @@
                 d="M69 94L101 86"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink8"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink8">
               <path
                 style="--at: 1170ms; --time: 88ms"
                 stroke="#fff"
@@ -353,14 +248,7 @@
                 d="M79 66L81 62"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink9"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink9">
               <path
                 style="--at: 1212ms; --time: 160ms"
                 stroke="#fff"
@@ -372,14 +260,7 @@
                 d="M54 21L51 12Q55 16 62 5Q64 11 74 5L73 11 M58 23Q64 18 70 18M68 21Q54 26 64 26"
               />
             </mask>
-            <mask
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-12"
-              width="250"
-              height="160"
-              id="ink10"
-            >
+            <mask maskUnits="userSpaceOnUse" x="-10" y="-12" width="250" height="160" id="ink10">
               <path
                 style="--at: 1360ms; --time: 115ms"
                 stroke="#fff"
@@ -417,14 +298,8 @@
               mask="url(#ink5)"
               d="M118 73C137 58 168 21 160 27C148 35 131 59 129 65L126 65C132 49 161 16 164 24C168 33 132 65 118 73Z"
             />
-            <path
-              mask="url(#ink6)"
-              d="M126 65C118 94 178 44 209 48C184 41 123 86 129 65Z"
-            />
-            <path
-              mask="url(#ink7)"
-              d="M68 94Q69 92 103 86L70 95Q67 97 68 94Z"
-            />
+            <path mask="url(#ink6)" d="M126 65C118 94 178 44 209 48C184 41 123 86 129 65Z" />
+            <path mask="url(#ink7)" d="M68 94Q69 92 103 86L70 95Q67 97 68 94Z" />
             <path mask="url(#ink8)" d="M79 65Q79 62 82 62Q84 64 80 66Z" />
             <path
               mask="url(#ink9)"
@@ -442,50 +317,29 @@
             stroke-width="2.3"
             stroke-linejoin="round"
           />
-          <path
-            class="crownLight"
-            fill="white"
-            d="M61 -11Q62 -1 71 0Q62 1 61 11Q60 1 51 0Q60 -1 61 -11Z"
-          />
+          <path class="crownLight" fill="white" d="M61 -11Q62 -1 71 0Q62 1 61 11Q60 1 51 0Q60 -1 61 -11Z" />
         </svg>
       </a>
       <nav id="nav">
-        <a href="#work">Work</a><a href="#gallery">Gallery</a
-        ><a href="#about">About</a><a href="#contact">Contact</a>
+        <a href="#work">Work</a><a href="#gallery">Gallery</a><a href="#about">About</a
+        ><a href="#contact">Contact</a>
       </nav>
       <div class="atmosphere">
-        <button
-          id="still"
-          aria-label="Pause motion"
-          title="Pause motion"
-          aria-pressed="false"
-        >
+        <button id="still" aria-label="Pause motion" title="Pause motion" aria-pressed="false">
           <svg viewBox="0 0 30 30">
             <circle cx="15" cy="15" r="12" opacity=".55" />
             <path d="M12 11v8M18 11v8" />
             <path d="M12 10l8 5-8 5Z" />
           </svg></button
         ><button id="sound" aria-pressed="false" aria-label="Toggle sound">
-          <span class="wave"
-            ><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
-          ><span>Sound off</span>
+          <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Sound off</span>
         </button>
       </div>
-      <button
-        class="menu"
-        aria-expanded="false"
-        aria-controls="nav"
-        aria-label="Menu"
-      >
-        <i></i><i></i>
-      </button>
+      <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
     </header>
     <main id="stage" aria-live="polite" tabindex="-1">
       <section class="copy home">
-        <h1>
-          <span class="hello">Hi, I’m</span> <span>Mohammed</span>
-          <em>Nihal.</em>
-        </h1>
+        <h1><span class="hello">Hi, I’m</span> <span>Mohammed</span> <em>Nihal.</em></h1>
         <p class="role">Full-stack developer &amp; designer</p>
         <a class="sectionLink workLink" href="#work"
           ><span class="actionText">Explore my work</span
@@ -496,23 +350,11 @@
     <button id="touch" aria-label="Release a solar flare"></button>
     <footer>
       <div class="social">
-        <a
-          href="https://github.com/devnihal"
-          target="_blank"
-          rel="noopener"
-          aria-label="GitHub"
+        <a href="https://github.com/devnihal" target="_blank" rel="noopener" aria-label="GitHub"
           ><svg><use href="#github" /></svg></a
-        ><a
-          href="https://linkedin.com/in/devnihal"
-          target="_blank"
-          rel="noopener"
-          aria-label="LinkedIn"
+        ><a href="https://linkedin.com/in/devnihal" target="_blank" rel="noopener" aria-label="LinkedIn"
           ><svg><use href="#linkedin" /></svg></a
-        ><a
-          href="https://x.com/devnihal_"
-          target="_blank"
-          rel="noopener"
-          aria-label="X"
+        ><a href="https://x.com/devnihal_" target="_blank" rel="noopener" aria-label="X"
           ><svg><use href="#twitter" /></svg
         ></a>
       </div>
@@ -521,9 +363,6 @@
         <svg><use href="#world" /></svg>Kerala, IN <time></time>
       </div>
     </footer>
-    <noscript
-      >Enable JavaScript to explore my work. Email
-      reach.mohammednihalaa@gmail.com.</noscript
-    >
+    <noscript>Enable JavaScript to explore my work. Email reach.mohammednihalaa@gmail.com.</noscript>
   </body>
 </html>

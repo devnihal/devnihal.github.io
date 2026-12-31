@@ -588,7 +588,7 @@ const dust = (() => {
     if (
       reduceMotion() ||
       document.body.classList.contains("opening") ||
-      e.target.closest(".starboard, .brand")
+      document.body.classList.contains("inStudio") || e.target.closest(".starboard, .brand, .berryLink")
     )
       return;
     const x = e.clientX,
