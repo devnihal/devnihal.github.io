@@ -2,46 +2,46 @@
 // Keep the instruments out of the home page's load and audio paths.
 const Studio = (() => {
   const hash = "#after-hours/studio";
-  let bundle,
+  let passage,
+    bundle,
     active = false,
     busy = false,
     ui,
-    root,
-    failed = false;
-  function prepare() {
-    if (!bundle)
-      bundle = Promise.all(
-        [
-          "daw/studio.css",
-          "daw/synth.js",
-          "daw/formation.js",
-          "daw/stardrop.js",
-          "daw/dust.js",
-          "daw/studio.js",
-        ].map(
-          (src) =>
-            new Promise((resolve, reject) => {
-              const css = src.endsWith(".css"),
-                n = document.createElement(css ? "link" : "script");
-              if (css) {
-                n.rel = "stylesheet";
-                n.href = src;
-              } else {
-                n.src = src;
-                n.async = false;
-              }
-              n.onload = resolve;
-              n.onerror = () => reject(new Error("Unable to load " + src));
-              document.head.append(n);
-            }),
-        ),
-      ).catch((err) => {
-        console.error(err);
-        failed = true;
-      });
-    cue();
-    if (!active) bundle.then(() => document.fonts.ready).then(scheduleWarmup);
-    return bundle;
+    root;
+  function load(src) {
+    return new Promise((resolve, reject) => {
+      const css = src.endsWith(".css");
+      const node = document.createElement(css ? "link" : "script");
+      if (css) {
+        node.rel = "stylesheet";
+        node.href = src;
+      } else {
+        node.async = false;
+        node.src = src;
+      }
+      node.onload = resolve;
+      node.onerror = () => {
+        node.remove();
+        reject(new Error("Unable to load " + src));
+      };
+      document.head.append(node);
+    });
+  }
+  // During the entrance only the animation and the startup clip are needed.
+  // The editor bundle and DOM both wait for the end of the sound.
+  async function mount(signal) {
+    bundle ??= Promise.all(
+      ["daw/studio.css", "daw/synth.js", "daw/formation.js", "daw/dust.js", "daw/studio.js"].map(load),
+    ).catch((error) => {
+      bundle = null;
+      throw error;
+    });
+    await bundle;
+    signal.throwIfAborted();
+    document.body.append(root);
+    ui = window.buildInstrument(root, back, instrumentContext);
+    await document.fonts.ready;
+    signal.throwIfAborted();
   }
   // One studio context from the first tap through playback. Neither path
   // passes through the portfolio's ambience gain or its mute switch.
@@ -68,47 +68,94 @@ const Studio = (() => {
   }
   function entrance() {
     if (opening) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    // Unlock on the gesture, but keep the sample silent until the fruit
-    // has been drawn. The renderer releases this gate exactly once.
-    let release;
-    const beat = new Promise((resolve) => {
-      release = resolve;
-    });
-    opening = { controller, play: () => release(performance.now()) };
+    const controller = new AbortController(),
+      { signal } = controller;
+    let context, sample, played;
+    // Resume inside the original gesture. Browser autoplay policies also
+    // apply to direct visits to the studio link.
+    const resume = () => {
+      if (context && context.state !== "running") context.resume().catch(() => {});
+    };
     try {
-      const context = instrumentContext();
-      const unlock = () => {
-        if (context.state !== "running") context.resume().catch(() => {});
-      };
-      // Opening a deep link in a new tab sometimes requires a gesture.
+      context = instrumentContext();
+      resume();
       for (const name of ["pointerdown", "touchend", "keydown"])
-        window.addEventListener(name, unlock, { signal, capture: true, passive: true });
-      const resumed = context.resume();
-      const sample = cue().then((bytes) => bytes && context.decodeAudioData(bytes.slice(0)));
-      Promise.all([resumed, sample, beat])
-        .then(([, audioBuffer, cueTime]) => {
-          if (
-            signal.aborted ||
-            document.hidden ||
-            context !== soundCtx ||
-            location.hash !== hash ||
-            !audioBuffer
-          )
-            return;
-          // A blocked autoplay request must never chirp over a later keypress.
-          if (performance.now() - cueTime > 210) return;
-          const src = context.createBufferSource();
-          src.buffer = audioBuffer;
-          src.connect(context.destination);
-          src.onended = () => src.disconnect();
-          src.start();
-        })
-        .catch(() => {});
+        window.addEventListener(name, resume, { signal, capture: true, passive: true });
+      sample = (async () => {
+        for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+          const bytes = await cue();
+          if (!bytes) continue;
+          try {
+            return await context.decodeAudioData(bytes.slice(0));
+          } catch {
+            clip = null;
+          }
+        }
+        return null;
+      })();
     } catch {
-      /* The editor still works without a playback device. */
+      sample = Promise.resolve(null);
     }
+
+    async function unlock() {
+      if (context.state === "running") return;
+      const button = document.createElement("button");
+      button.className = "berryAudio";
+      button.textContent = "Tap to start";
+      document.body.append(button);
+      button.addEventListener("click", resume);
+      try {
+        await new Promise((resolve) => {
+          function check() {
+            if (context.state === "running" || context.state === "closed" || signal.aborted) {
+              context.removeEventListener("statechange", check);
+              signal.removeEventListener("abort", check);
+              resolve();
+            }
+          }
+          context.addEventListener("statechange", check);
+          signal.addEventListener("abort", check);
+          check();
+        });
+      } finally {
+        button.remove();
+      }
+    }
+    async function play(onStart) {
+      const buffer = await sample;
+      signal.throwIfAborted();
+      if (buffer) await unlock();
+      signal.throwIfAborted();
+      if (!buffer || context.state !== "running") {
+        await onStart?.();
+        return;
+      }
+      // Use the actual source lifetime. A slow decode never drops the cue,
+      // and no editor compilation can interrupt the startup sample.
+      const src = context.createBufferSource();
+      src.buffer = buffer;
+      src.connect(context.destination);
+      const ended = new Promise((resolve, reject) => {
+        const cancel = () => {
+          src.onended = null;
+          src.stop();
+          src.disconnect();
+          reject(signal.reason);
+        };
+        signal.addEventListener("abort", cancel, { once: true });
+        src.onended = () => {
+          signal.removeEventListener("abort", cancel);
+          src.disconnect();
+          // Web Audio reports completion at the rendering thread. Leave
+          // room for the last buffered samples to reach the speakers.
+          const latency = (context.outputLatency || 0) + (context.baseLatency || 0);
+          setTimeout(resolve, Math.max(45, 1000 * latency));
+        };
+        src.start();
+      });
+      await Promise.all([ended, onStart?.()]);
+    }
+    opening = { controller, signal, play: (onStart) => (played ??= play(onStart)) };
   }
   function endIntro() {
     opening?.controller.abort();
@@ -152,66 +199,8 @@ const Studio = (() => {
     busy = false;
     ambience(false);
     cosmos.resize();
-    if (bundle) bundle.then(scheduleWarmup);
     $(".berryLink")?.focus({ preventScroll: true });
   }
-  // Build the silent, inert desk while After hours is idle. Keep at most
-  // one prepared entrance, and discard its screen-space map on resize.
-  let warm,
-    waiting = 0;
-  function makeDesk(defer = false) {
-    const node = document.createElement("section");
-    node.id = "studio";
-    node.inert = true;
-    node.tabIndex = -1;
-    node.setAttribute("aria-label", "Music studio");
-    node.style.opacity = 0;
-    node.style.pointerEvents = "none";
-    document.body.append(node);
-    try {
-      return { root: node, ui: defer ? null : window.buildInstrument(node, back, instrumentContext) };
-    } catch (error) {
-      node.remove();
-      throw error;
-    }
-  }
-  function discard() {
-    clearTimeout(waiting);
-    if (!warm) return;
-    const cache = warm;
-    warm = null;
-    cache.ui.stop();
-    cache.root.remove();
-    cache.passage.then((pass) => pass?.dispose());
-  }
-  function scheduleWarmup() {
-    clearTimeout(waiting);
-    if (active || warm || failed || location.hash !== "#after-hours" || reduceMotion()) return;
-    waiting = setTimeout(() => {
-      if (active || warm || location.hash !== "#after-hours" || document.hidden) return;
-      if (changing || document.body.classList.contains("opening")) return scheduleWarmup();
-      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 0));
-      idle(
-        () => {
-          if (active || warm || changing || location.hash !== "#after-hours" || document.hidden) return;
-          try {
-            warm = makeDesk();
-            warm.passage = window.stardrop(warm.root, false, null, true).catch(() => null);
-          } catch {
-            /* Retry from a clean desk on the next gesture. */
-          }
-        },
-        { timeout: 500 },
-      );
-    }, 180);
-  }
-  addEventListener("resize", () => {
-    discard();
-    if (bundle) bundle.then(scheduleWarmup);
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && bundle) bundle.then(scheduleWarmup);
-  });
   async function open() {
     busy = active = true;
     document.body.classList.add("launching");
@@ -223,51 +212,47 @@ const Studio = (() => {
       hit.hidden = false;
     }
     try {
-      await prepare();
-      if (failed) throw new Error("Instrument files unavailable");
+      passage ??= load("daw/stardrop.js").catch((error) => {
+        passage = null;
+        throw error;
+      });
+      await passage;
+      opening.signal.throwIfAborted();
       if (location.hash !== hash) {
         reset();
         route();
         return;
       }
-      if (!warm && !reduceMotion())
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const desk = warm || makeDesk(!reduceMotion());
-      warm = null;
-      root = desk.root;
-      ui = desk.ui;
-      const pass = await desk.passage;
-      root.style.removeProperty("pointer-events");
+      root = document.createElement("section");
+      root.id = "studio";
+      root.inert = true;
+      root.tabIndex = -1;
+      root.setAttribute("aria-label", "Music studio");
+      root.style.opacity = 0;
       for (const el of $$("header,main,footer,#touch")) el.inert = true;
       dust.stop();
       document.body.classList.add("inStudio");
       ambience(true);
       document.title = "Studio · Mohammed Nihal";
-      const mount = () => {
-        ui ??= window.buildInstrument(root, back, instrumentContext);
-      };
-      if (pass) await pass.play(opening.play);
-      else await window.stardrop(root, false, opening.play, false, ui ? null : mount);
-      // Motion preferences or backgrounding can finish before the hold.
-      mount();
+      await window.stardrop(root, false, opening, mount);
+      opening.signal.throwIfAborted();
       document.body.classList.remove("launching");
       root.style.opacity = 1;
       root.inert = false;
       root.focus({ preventScroll: true });
       ui.ready();
-      if (reduceMotion()) {
-        const started = opening;
-        started.play();
-        setTimeout(() => {
-          if (started === opening) endIntro();
-        }, 220);
-      } else endIntro();
+      endIntro();
       busy = false;
       if (location.hash !== hash) sync();
     } catch (err) {
-      console.error(err);
+      const cancelled = opening?.signal.aborted;
       ui?.stop();
       reset();
+      if (cancelled) {
+        route();
+        return;
+      }
+      console.error(err);
       history.replaceState(null, "", "#after-hours");
       const msg = document.createElement("span");
       msg.textContent = "Studio unavailable. Reload to retry.";
@@ -289,8 +274,10 @@ const Studio = (() => {
   }
   function sync() {
     const wants = location.hash === hash;
-    if (!wants && location.hash !== "#after-hours") discard();
-    if (busy) return true;
+    if (busy) {
+      if (!wants) opening?.controller.abort();
+      return true;
+    }
     if (active) {
       if (!wants) close();
       return true;
@@ -308,7 +295,6 @@ const Studio = (() => {
     }
   });
   return {
-    prepare,
     enter,
     route: sync,
     get active() {

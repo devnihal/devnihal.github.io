@@ -292,7 +292,6 @@ function mount(id) {
       "bio",
     );
     action("Play with the knight", activateBoard);
-    Studio.prepare();
     bind(".berryLink",Studio.enter);
   } else {
     copy(

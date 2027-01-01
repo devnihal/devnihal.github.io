@@ -1,17 +1,3 @@
-/* Separate visual layer. No changes to the geometry of the portfolio. */
-body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch, #grains) {
-  opacity: var(--oldView, 1) !important;
-  transition: none !important;
-  pointer-events: none !important;
-}
-#passage {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 90;
-  pointer-events: none;
-}
 #studio {
   position: fixed;
   z-index: 40;

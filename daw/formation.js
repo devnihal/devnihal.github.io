@@ -123,7 +123,11 @@ window.dawInk = (() => {
         g.globalAlpha = 0.86;
         typeset(getComputedStyle(el), el.value, r);
       } else if (el.id === "st-play") {
-        arc(cx, cy, Math.min(W, H) * 0.45, 0.64, 3);
+        // The play symbol is black ink cut out of a white button.
+        g.globalAlpha = 0.52;
+        g.beginPath();
+        g.arc(cx, cy, Math.min(W, H) * 0.5, 0, twopi);
+        g.fill();
       } else if (el.matches(".dot")) stripe(x, y, W, H, +getComputedStyle(el).opacity);
       else if (el.matches(".sharp")) {
         g.clearRect(x, y, W, H);
@@ -146,10 +150,30 @@ window.dawInk = (() => {
       const cs = getComputedStyle(path);
       g.globalAlpha = path.closest(".scope>svg") && !path.matches(":last-child") ? 0.36 : 0.93;
       g.lineWidth = parseFloat(cs.strokeWidth) || 1.5;
+      if (path.closest("#st-play")) {
+        g.globalCompositeOperation = "destination-out";
+        g.globalAlpha = 1;
+      }
       const shape = new Path2D();
       shape.addPath(new Path2D(d), mat);
       g.stroke(shape);
       if (cs.fill !== "none") g.fill(shape);
+      g.restore();
+    }
+    // The small strawberry reuses an SVG symbol. Its paths live outside
+    // the panel, so trace them through the rendered instance's transform.
+    for (const use of nested('.maker use[href="#fruit"]')) {
+      const mat = use.getScreenCTM();
+      if (!mat || !visible(box(use.ownerSVGElement))) continue;
+      g.save();
+      g.transform(mat.a, mat.b, mat.c, mat.d, mat.e, mat.f);
+      g.globalAlpha = 0.7;
+      for (const path of document.querySelectorAll("#fruit path")) {
+        const shape = new Path2D(path.getAttribute("d"));
+        g.lineWidth = Number(path.getAttribute("stroke-width")) || 1;
+        if (path.getAttribute("fill") !== "none") g.fill(shape);
+        g.stroke(shape);
+      }
       g.restore();
     }
     const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT),

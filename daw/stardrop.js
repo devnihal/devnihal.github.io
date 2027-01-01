@@ -1,7 +1,7 @@
 "use strict";
 // Map the live page to a rotating parametric surface, then the live instrument.
 // Every index keeps its own start, fruit coordinate, angular momentum and destination.
-window.stardrop = async function (root, back, playBeat, preload = false, mount = null) {
+window.stardrop = async function (root, back, opening, mount) {
   const body = document.body,
     rand = Math.random,
     { sin, cos, PI, sqrt, abs, max, min } = Math,
@@ -16,21 +16,23 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
     body.style.setProperty("--oldView", 1 - k);
   }
   if (reduceMotion()) {
-    if (preload) return;
+    if (!back) {
+      await opening.play();
+      await mount(opening.signal);
+    }
     reveal(back ? 0 : 1);
     return;
   }
-  const w = innerWidth,
-    h = innerHeight,
-    small = w < 750 || h < 540,
+  let w = innerWidth,
+    h = innerHeight;
+  const small = w < 750 || h < 540,
     // The sky has already measured rendering cost on this device. Keep
     // weaker devices within the same budget through the entrance.
     quality = cosmos.quality ?? 1,
     N = Math.round((small ? 10500 : 22500) * Math.max(0.52, quality)),
     grainScale = Math.sqrt((small ? 10500 : 22500) / N);
 
-  const breathe = () => new Promise((resolve) => setTimeout(resolve, 0));
-  if (preload) await breathe();
+  const signal = opening?.signal;
   const lead = [],
     dest = [],
     arr = (points, x, y, a = 0.8) => {
@@ -80,14 +82,22 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
     if (!found) box(out, r, 34);
   }
   function readDesk() {
-    mount?.();
     // Use actual ink rather than drawing a rectangle around each button.
-    for (const node of root.querySelectorAll(".desk>.mast,.identity,.desk>.rail,.editor,.strip,.keys")) {
+    for (const node of root.querySelectorAll(
+      ".desk>.mast,.mast>.transport,.identity,.desk>.rail,.editor,.strip,.keys",
+    )) {
+      // Phone layouts position the transport below the title, outside the
+      // mast's sample. Only draw it separately when it has moved out.
+      if (node.matches(".transport")) {
+        const header = node.parentElement.getBoundingClientRect();
+        const row = node.getBoundingClientRect();
+        if (row.top >= header.top && row.bottom <= header.bottom) continue;
+      }
       const maxPoints = node.matches(".keys,.editor") ? 7300 : node.matches(".identity") ? 4400 : 3050;
       for (const p of dawInk.sample(node, maxPoints)) arr(dest, p.x, p.y, p.alpha);
     }
   }
-  if (!mount) readDesk();
+  if (back) readDesk();
   // The oscilloscope has its own entrance, after the desk is interactive.
   for (let i = 0; i < 700; i++) arr(lead, rand() * w, rand() * h, 0.25);
   for (let i = 0; i < 320; i++) arr(dest, rand() * w, rand() * h, 0.15);
@@ -209,8 +219,37 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
   const formedAt = 2.62,
     beatAt = formedAt + 0.52,
     pulseEnd = beatAt + 0.79,
-    windAt = pulseEnd + 0.56,
-    releaseAt = windAt + 0.58;
+    // The loading hold has its own clock. Resume from the exact held pose.
+    windAt = pulseEnd,
+    releaseAt = windAt + 0.43;
+  // A slow, bounded rock while the audio ends and the instrument loads.
+  // Sample the same curve on the compositor and at the handoff to WebGL.
+  const swayPeriod = 4800,
+    swayLimit = (1.15 * PI) / 180,
+    swaySpeed = (swayLimit * T * 1000) / swayPeriod,
+    restTilt = 0.34;
+  let cueDelay = 0,
+    heldAngle = 0,
+    heldSpeed = 0;
+  // One wavefront drives both landing and visibility. Times are seconds
+  // from the start of the burst, measured at the centre of each pixel.
+  const landAt = 1.46,
+    sweepTime = 1.35,
+    feather = 0.22;
+  const landedAt = landAt + sweepTime * 1.01 + feather;
+  function uncover(burst, diag) {
+    if (burst <= landAt - feather) return;
+    const stops = [];
+    // The CSS alpha follows the same smoothstep as each settling grain.
+    // Negative stops keep the leading edge soft as it crosses the centre.
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      const r = ((burst - landAt + feather * (2 * u - 1)) * diag) / sweepTime;
+      stops.push("rgba(0,0,0," + (1 - smooth(u)) + ") " + r.toFixed(2) + "px");
+    }
+    root.style.maskImage = "radial-gradient(circle at 50% 50.6%, " + stops.join(",") + ")";
+    root.style.opacity = 1;
+  }
   // The first crest coincides with the strongest transient in arrival.mp3.
   // Give the second contraction a smaller, longer recovery.
   function heartbeat(t) {
@@ -218,17 +257,68 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
       smooth((t - start) / (peak - start)) * (1 - smooth((t - peak) / (end - peak)));
     return lobe(0, 0.16, 0.32) - 0.17 * lobe(0.18, 0.31, 0.405) + 0.52 * lobe(0.32, 0.456, 0.79);
   }
-  // The emblem and its released particles share one angular velocity.
-  function windup(dt) {
-    const ramp = releaseAt - windAt,
-      speed = 5.25;
-    // Integrate a quadratic acceleration curve, then damp the same
-    // velocity once released. Both sides meet at speed radians/second.
-    const start = (speed * ramp) / 3;
-    if (dt <= 0) return start * clamp(1 + dt / ramp) ** 3;
-    return start + (speed * (1 - Math.exp(-0.94 * dt))) / 0.94;
+  // A short wind-up feeds the surface velocity into the cloud. Once free,
+  // each grain keeps its own tangent and loses speed as it moves out.
+  // Screen Y points down. Work in one oriented angle coordinate for
+  // the page, fruit, release velocity, and the journey to the desk.
+  const direction = -1,
+    spinSpeed = 4.75,
+    spinDrag = 0.88;
+  // A cubic segment with explicit tangents (radians per second). Keep
+  // angular velocity at the seam even when the shape finishes assembling.
+  function tiltArc(t, duration, from, to, entry = 0, exit = 0) {
+    const u = clamp(t / duration);
+    return from + (to - from) * smooth(u) + duration * u * (1 - u) * ((1 - u) * entry - u * exit);
   }
-  const launchAngle = windup(2.56);
+  const coastStart = 0.043,
+    coastDistance = 0.1,
+    coastTime = 0.62;
+  function coast(elapsed) {
+    return coastStart + direction * coastDistance * (1 - Math.exp(-elapsed / coastTime));
+  }
+  function coastSpeed(elapsed) {
+    return direction * (coastDistance / coastTime) * Math.exp(-elapsed / coastTime);
+  }
+  function fruitTurn(t) {
+    if (t < formedAt) {
+      const turn = tiltArc(
+        t - 0.73,
+        formedAt - 0.73,
+        coastStart - direction * 1.92,
+        coastStart,
+        0,
+        coastSpeed(0),
+      );
+      // Ease into the coast before the last visible grains attach so the
+      // braking force, as well as the rotation, is continuous at formation.
+      const tail = t - formedAt;
+      return tail < -0.36 ? turn : turn + (coast(tail) - turn) * smooth(1 + tail / 0.36);
+    }
+    const beat = t - beatAt;
+    if (beat < 0) return coast(t - formedAt);
+    if (t >= windAt) return direction * (heldAngle + windup(t - releaseAt));
+    // The expansion leads the clockwise lean slightly. The smaller
+    // second beat catches the recoil, then feeds the low-speed sway.
+    const elapsed = beatAt - formedAt + cueDelay;
+    if (beat < 0.218) return tiltArc(beat, 0.218, coast(elapsed), 0.042, coastSpeed(elapsed));
+    if (beat < 0.357) return tiltArc(beat - 0.218, 0.139, 0.042, 0.027);
+    if (beat < 0.493) return tiltArc(beat - 0.357, 0.136, 0.027, 0.035);
+    return tiltArc(beat - 0.493, pulseEnd - beatAt - 0.493, 0.035, 0, 0, -swaySpeed);
+  }
+  function windup(dt) {
+    const ramp = releaseAt - windAt;
+    const u = clamp(1 + dt / ramp);
+    // Match the tilt velocity on entry and the release velocity on exit.
+    const start = ramp * (heldSpeed * u * (1 - u) * (1 - u) + (spinSpeed * u * u * u) / 3);
+    return dt <= 0 ? start : start + (spinSpeed * (1 - Math.exp(-spinDrag * dt))) / spinDrag;
+  }
+  // Exact initial tangent, zero velocity at the destination. The rational
+  // branch handles short arcs with high launch speeds without overshooting.
+  function sweep(u, k) {
+    const left = 1 - u,
+      k3 = k - 3;
+    return 1 - left * left * left * (k3 > 0 ? 1 / (1 + k3 * u) : 1 - k3 * u);
+  }
   function makeParticle() {
     const from = lead[Math.floor(rand() * lead.length)],
       to = dest[Math.floor(rand() * dest.length)];
@@ -264,76 +354,93 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
   }
   const particle = new Array(N);
   for (let i = 0; i < N; i++) {
-    if (preload && i % 3500 === 0) await breathe();
     particle[i] = makeParticle();
   }
-  // Release the actual grains of the fruit, preserving their neighbourhoods.
-  // Close to the fruit the angular drag and pitch are the original swirl.
-  // Its outer reach is measured in screen diagonals, not fruit diameters.
-  let mapped = false;
+  // Sample broad, uneven currents in the fruit's own 3D coordinates.
+  // Neighbours lift together without tying speed to an angular sector.
+  function current(x, y, z, phase) {
+    return (
+      0.48 * sin(4.72 * x - 2.37 * y + 3.2 * z + phase) +
+      0.33 * sin(6.39 * y + 3.73 * x - 4.7 * z - 1.61 * phase) +
+      0.19 * sin(10.81 * x - 7.22 * y + 6.03 * z + 0.77 * phase)
+    );
+  }
   function prepareRelease() {
-    if (mount) {
-      readDesk();
-      for (const p of particle) p.to = dest[Math.floor(rand() * dest.length)];
-    }
+    w = innerWidth;
+    h = innerHeight;
+    readDesk();
+    for (const p of particle) p.to = dest[Math.floor(rand() * dest.length)];
     const targets = particle
-      .map((p) => ({ point: p.to, angle: (Math.atan2((p.to[1] - 0.506) * h, (p.to[0] - 0.5) * w) + T) % T }))
+      .map((p) => ({
+        point: p.to,
+        angle: (direction * Math.atan2((p.to[1] - 0.506) * h, (p.to[0] - 0.5) * w) + T) % T,
+      }))
       .sort((a, b) => a.angle - b.angle);
-    const yaw = -0.215 + 0.283 - 0.204 + 0.051,
-      tilt = 0.115 + 0.132 + 0.093 - 0.045;
+    const yaw = -0.215 + 0.283 + 0.054,
+      tilt = restTilt;
     for (const p of particle) {
       const m = p.mass;
-      const front = clamp(
-        0.52 + 0.283 * p.y - 0.223 * p.x + 0.087 * sin(4 * p.z + driftSeed) + 0.045 * cos(7 * p.x - 4 * p.y),
-      );
-      p.leave = max(0, 0.44 * front + 0.16 * m * m + 0.044 * p.lag - (p.wisp ? 0.24 * p.r : 0));
-      const at = releaseAt + p.leave;
       const side = p.x * cos(yaw) - p.z * sin(yaw),
         z = p.x * sin(yaw) + p.z * cos(yaw);
       const dy = p.y * 0.98 + z * 0.056,
         scale = 0.951 / (1 - z * 0.094);
-      const x = (side * cos(tilt) - dy * sin(tilt)) * scale + 0.004 * cos(p.angle + at * 3);
-      const y =
-        (side * sin(tilt) + dy * cos(tilt)) * scale + 0.004 * sin(p.angle + at * 3) + sin(at * 3) * 0.02;
-      const angle = Math.atan2(y, x),
-        r = Math.hypot(x, y);
-      const stream = angle * 3 + 0.43 * sin(2 * angle) - 0.57;
-      const jitter = (p.lag - 0.5) * (p.wisp ? 1.42 : 0.152);
-      p.roll = angle;
+      const x = (side * cos(tilt) - dy * sin(tilt)) * scale,
+        y = (side * sin(tilt) + dy * cos(tilt)) * scale;
+      const r = Math.hypot(x, y);
+      const lift = current(x, y, z, driftSeed);
+      const shear = current(y, -z, x, driftSeed + 2.47);
+      // Loose surface dust lifts first. The denser core follows through
+      // the space it leaves, with a spread of inertia even at one point.
+      const edge = smooth((r - 0.18) / 0.97);
+      p.leave = max(
+        0,
+        0.065 +
+          0.19 * (1 - edge) +
+          0.156 * lift +
+          0.182 * m * m +
+          0.138 * (p.r - 0.5) +
+          0.095 * y -
+          (p.wisp ? 0.204 : 0),
+      );
       p.radius = r;
-      const delta = Math.atan2(sin(stream), cos(stream) + 0.13) / 3;
-      p.fold = delta * (p.wisp ? 0.22 : 0.975) + 0.14 * sin(2 * angle);
-      p.pitch = 1.82 + 0.13 * sin(angle * 3 - r * 1.2);
-      p.pulse = 6.55 - 0.85 * m + 0.35 * cos(stream);
-      p.speed =
-        (0.32 + 2.3 * r ** 1.35) *
-        (0.74 + 0.29 * cos(stream) - 0.28 * m + 0.11 * sin(angle * 2) + jitter * 0.3);
-      p.flux = jitter + 0.035 * sin(19 * angle - 13 * r);
-      const landing = r + p.speed * 0.558;
-      p.order = (angle + launchAngle - p.fold - p.pitch * (landing - 0.78) + p.flux + T) % T;
-      p.reach = min(1.36, 0.085 + 0.43 * landing + 0.28 * rand()) * (0.52 + 0.54 * rand());
+      p.roll = direction * Math.atan2(y, x) + windup(p.leave);
+      p.omega = spinSpeed * Math.exp(-spinDrag * p.leave);
+      const air = current(z, x, y, driftSeed - 2.29);
+      p.light = 0.92 + 0.18 * shear + 0.15 * air + 0.15 * rand();
+      // Neighbouring grains share the same current, with a range of
+      // inertia so a row of keys never travels out as a solid piece.
+      p.pace = 0.33 + 1.19 * p.lag + 0.11 * air + 0.08 * m;
+      // A bounded radial drift keeps the rotating surface inside the
+      // narrowest screen. Some of the heavier grains trail near the centre.
+      p.liftOff = min(r, 1.65 - r) * (0.55 - 0.9 * m + 0.35 * lift);
+      p.bend = 0.71 * lift + 0.46 * shear + 2.32 * (rand() - 0.5) + 1.25 * (0.5 - p.lag);
+      p.arc = 1.92 + 1.29 * (1 - p.lag) + 0.44 * shear + 0.22 * air + 0.32 * (rand() - 0.5) - 0.82 * p.leave;
+      // Leave a little angle for the final approach so the stream bends
+      // into the target instead of pointing radially away from the fruit.
+      p.tail = 0.65 + 0.48 * rand() + 0.18 * air;
+      p.order = (p.roll + p.arc + p.tail + T) % T;
     }
-    // Nearby grains go to nearby sectors of the desk. Send the grains for
-    // outer controls beyond the farthest corner before bringing them back.
     particle.sort((a, b) => a.order - b.order);
+    return targets;
+  }
+  function align(targets) {
+    // Pair outgoing tangents with real ink. A grain has exactly one
+    // destination, with no intermediate cloud, return trip or direction flip.
+    const unwrapped = (i) => targets[i % N].angle + T * Math.floor(i / N);
+    let shift = 0;
+    for (let j = 0; j < N; j++) {
+      while (unwrapped(j + shift) < particle[j].order + heldAngle) shift++;
+    }
     for (let j = 0; j < N; j++) {
       const p = particle[j];
-      p.to = targets[j].point;
-      p.depth = Math.hypot((p.to[0] - 0.5) * w, (p.to[1] - 0.506) * h) / (0.5 * Math.hypot(w, h));
-      const rim = smooth((p.depth - 0.45) / 0.29);
-      p.reach += rim * max(0, 1.045 + 0.2 * p.mass - p.reach);
-      p.gather = 1.84 + 0.55 * p.leave + 0.22 * p.lag + 0.13 * rim;
-      // Lock to the sampled pixel a fraction before the local mask arrives.
-      const finish = 3.035 + 0.945 * p.depth + 0.113 * p.mass;
-      p.settle = 1 / (finish - p.gather);
-      p.curl = 0.17 + 0.24 * p.lag;
+      p.to = targets[(j + shift) % N].point;
+      p.arc += unwrapped(j + shift) - p.order - heldAngle;
+      const depth = Math.hypot((p.to[0] - 0.5) * w, (p.to[1] - 0.506) * h) / (0.5 * Math.hypot(w, h));
+      p.arrival = landAt + sweepTime * depth;
+      const duration = p.arrival + 0.065 * (p.mass - 0.5) - p.leave;
+      p.inverseFlight = 1 / duration;
+      p.tangent = (p.omega * duration) / p.arc;
     }
-    mapped = true;
-  }
-  if (!back && !mount) prepareRelease();
-  if (preload) {
-    await breathe();
-    if (!root.isConnected) return;
   }
   let layer = document.createElement("canvas");
   layer.id = "passage";
@@ -423,70 +530,37 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
     }
   }
   fit();
-  // The cue is tied to this animation clock, independent of load time.
-  let beatPlayed = false;
-  let previous,
-    time = 0,
-    oldOpacity = -1;
-  function frame(ms, prime = false) {
+  let oldOpacity = -1;
+  function frame(t) {
     if (gl?.isContextLost()) useCanvas();
     if (cw !== innerWidth || ch !== innerHeight) fit();
-    // Measure wall time between frames. A long browser stall should
-    // never skip the entire gathering or the beat, even on a cold start.
-    const dt = max(0, (ms - (previous ?? ms)) * 0.001);
-    time += min(time === 0 ? 0.24 : 0.7, dt);
-    previous = ms;
-    if (!back && !mapped && time >= formedAt) {
-      // Cold load only. The controls and destination samples are ready
-      // before the pulse, without delaying the first visible movement.
-      prepareRelease();
-      previous = performance.now();
-      time = formedAt;
-    }
-    if (!back && !beatPlayed && time >= beatAt) {
-      beatPlayed = true;
-      // Even after a missed frame, show the whole beat with the cue.
-      time = beatAt;
-      playBeat?.();
-    }
-    const t = time;
     const out = smooth((t - (back ? 0.02 : 0.085)) / (back ? 0.33 : 0.42)),
       enter = back ? smooth((t - 1.03) / 0.43) : 0;
     const opacityBefore = back ? enter : 1 - out;
-    if (!prime && oldOpacity !== opacityBefore) {
+    if (oldOpacity !== opacityBefore) {
       oldOpacity = opacityBefore;
       body.style.setProperty("--oldView", opacityBefore);
     }
     const diag = 0.5 * Math.hypot(cw, ch);
     const burst = max(0, t - releaseAt);
-    const leadTurn = windup(t - releaseAt);
 
-    const crest = (burst - 3.32) / 0.96;
     if (back) root.style.opacity = 1 - out;
-    else if (crest > -0.16) {
-      const tip = max(0, (crest + 0.183) * diag),
-        edge = max(0, (crest - 0.144) * diag);
-      root.style.maskImage =
-        "radial-gradient(circle at 50% 50.6%, #000 " + edge + "px, transparent " + tip + "px)";
-      root.style.opacity = 1;
-    }
-    const beat = t - beatAt,
-      pulse = heartbeat(beat);
-    const pull = smooth(t / formedAt),
-      follow = smooth((beat + 0.08) / 0.78);
-    const turn = -0.215 + 0.283 * pull - 0.204 * follow + 0.051 * smooth((beat - 0.64) / 0.52);
-    const incomingTurn = -1.92 * (1 - smooth((t - 0.73) / (formedAt - 0.73)));
-    const tilt =
-      incomingTurn + leadTurn + 0.115 + 0.132 * pull + 0.093 * follow - 0.045 * smooth((beat - 0.6) / 0.55);
+    else uncover(burst, diag);
+    const pull = smooth(t / formedAt);
+    // Finish the depth change while the fully formed fruit is coasting.
+    // At the sound cue the projected surface matches the release geometry.
+    const follow = smooth((t - formedAt) / (beatAt - formedAt));
+    const turn = -0.215 + 0.283 * pull + 0.054 * follow;
+    const tilt = restTilt + fruitTurn(t) + direction * 0.132 * (pull - 1);
     const cy = cos(turn),
       sy = sin(turn),
       sn = sin(tilt),
       cs = cos(tilt);
-    const space =
-      dim * (0.963 + 0.037 * pull + 0.086 * pulse - 0.049 * smooth((t - windAt) / (releaseAt - windAt)));
+    const space = dim * (0.963 + 0.037 * pull - 0.049 * smooth((t - windAt) / (releaseAt - windAt)));
     const lock = smooth((t - 1.86) / (formedAt - 1.86));
+    const drift = 1 - follow;
     const ox = cw * 0.5,
-      oy = ch * 0.506 + sin(t * 3) * dim * 0.02;
+      oy = ch * 0.506 + sin(t * 3) * dim * 0.02 * drift;
     let traces = N;
     if (!gl) ctx.clearRect(0, 0, cw, ch);
     const opacity = (0.08 + 0.92 * out) * (1 - enter);
@@ -514,70 +588,73 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
           const dy = p.y * 0.98 + z * 0.056;
           const sx = ox + (side * cs - dy * sn) * perspective,
             syy = oy + (side * sn + dy * cs) * perspective;
-          // Unequal drag and delayed release break up the original outlines.
-          // The force bends a whole neighbourhood of grains together.
-          const elapsed = max(0, t - p.start),
-            q = p.rate * elapsed;
-          const free = (1 - lock) * (1 + q + q * q * 0.5) * Math.exp(-q);
-          const flow = 1 - free,
-            track = 4 * free * flow;
-          // The page's ink turns around the centre as its radius contracts.
-          // Different depths slip past one another. The destination surface
-          // is turning as well, so there is no stationary logo underneath.
-          const phase = smooth(elapsed * p.inverseOrbit);
-          const arc = p.orbit * phase + 0.19 * track * p.lift;
-          const ca = cos(arc),
-            sa = sin(arc);
-          const dx = X - ox,
-            offsetY = Y - oy;
-          const sweep = free * (1 + 0.11 * track);
-          const breeze = dim * track * (0.125 + 0.047 * m);
-          const scatter = dim * (0.004 * flow + (p.wisp ? 0.15 : 0) * flow * (1 - lock));
-          x =
-            sx +
-            (ox - sx) * free +
-            (dx * ca - offsetY * sa) * sweep +
-            breeze * sin(p.angle + elapsed * 3) +
-            scatter * cos(p.angle + t * 3);
-          y =
-            syy +
-            (oy - syy) * free +
-            (dx * sa + offsetY * ca) * sweep +
-            breeze * cos(p.angle + elapsed * 3) +
-            scatter * sin(p.angle + t * 3);
+          let flow = 1;
+          if (lock === 1) {
+            // No more page orbits once the last grain has attached.
+            const scatter = dim * 0.004 * drift;
+            x = scatter ? sx + scatter * cos(p.angle + direction * t * 3) : sx;
+            y = scatter ? syy + scatter * sin(p.angle + direction * t * 3) : syy;
+          } else {
+            // Unequal drag and delayed release break up the original outlines.
+            // The force bends a whole neighbourhood of grains together.
+            const elapsed = max(0, t - p.start),
+              q = p.rate * elapsed;
+            const free = (1 - lock) * (1 + q + q * q * 0.5) * Math.exp(-q);
+            flow = 1 - free;
+            const track = 4 * free * flow;
+            // The page's ink turns around the centre as its radius contracts.
+            // Different depths slip past one another. The destination surface
+            // is turning as well, so there is no stationary logo underneath.
+            const phase = smooth(elapsed * p.inverseOrbit);
+            const arc = direction * (p.orbit * phase + 0.19 * track * p.lift);
+            const ca = cos(arc),
+              sa = sin(arc);
+            const dx = X - ox,
+              offsetY = Y - oy;
+            const sweep = free * (1 + 0.11 * track);
+            const breeze = dim * track * (0.125 + 0.047 * m);
+            const scatter = dim * (0.004 * flow * drift + (p.wisp ? 0.15 : 0) * flow * (1 - lock));
+            x =
+              sx +
+              (ox - sx) * free +
+              (dx * ca - offsetY * sa) * sweep +
+              breeze * sin(p.angle - direction * elapsed * 3) +
+              scatter * cos(p.angle + direction * t * 3);
+            y =
+              syy +
+              (oy - syy) * free +
+              (dx * sa + offsetY * ca) * sweep +
+              breeze * cos(p.angle - direction * elapsed * 3) +
+              scatter * sin(p.angle + direction * t * 3);
+          }
           const shade = p.b * (0.81 + 0.23 * clamp(0.42 + 0.61 * z - 0.52 * side - 0.14 * p.y));
           const illuminate = flow * (1 - lift);
           glow = illuminate;
           if (p.leaf === 5) glow *= smooth((flow - 0.82) / 0.18) * (1 - smooth(age / 0.17));
-          power = a[2] * (1 - flow) + shade * illuminate * (1 + 0.145 * pulse) + lift * 0.59;
+          power = a[2] * (1 - flow) + shade * illuminate + lift * 0.59;
           if (p.wisp) power *= 0.48;
         }
         if (age > 0) {
-          const freeTime = age * 0.79,
-            dt = freeTime * p.pulse;
-          const impulse = 1 - (1 + dt) * Math.exp(-dt);
-          const span = freeTime - (1 - Math.exp(-freeTime * 8)) * 0.125;
-          const flight = (1 - Math.exp(-span * 1.63)) * 0.614;
-          const radial = p.radius + p.speed * flight;
-          const shear =
-            -p.pitch * (radial - 0.78) - p.fold + p.flux + 0.07 * sin(radial * 5.3 + freeTime * 4);
-          const angle = p.roll + leadTurn + shear * impulse;
-          // Let the vortex develop before it opens out across the viewport.
-          const spread = smooth((age - 0.28) / (p.gather - p.leave - 0.28));
-          const radius = dim * radial * (1 - spread) + diag * p.reach * spread;
-          const u = clamp((burst - p.gather) * p.settle);
-          const f = u * u * u * (10 + u * (6 * u - 15)),
-            arc = p.curl * 4 * f * (1 - f);
-          const px = cos(angle + arc) * radius,
-            py = sin(angle + arc) * radius;
-          const rx = U - ox,
-            ry = V - ch * 0.506;
-          x = ox + px * (1 - f) + (rx + ry * arc * 0.5) * f;
-          y = ch * 0.506 + py * (1 - f) + (ry - rx * arc * 0.5) * f;
-          const loose = 0.54 + 0.53 * m * m + 0.18 * impulse;
+          const u = min(1, age * p.inverseFlight);
+          const v = 1 - u;
+          // Warp time, not space: velocity carries through the release,
+          // then each arc unwinds onto the control it will become.
+          const phase = u + p.bend * u * u * v * v;
+          const left = p.arc * (1 - sweep(phase, p.tangent));
+          const angle = direction * (heldAngle + p.roll + p.arc - left);
+          const travel = u / (u + p.pace * v);
+          const f = smooth(travel) * smooth((2.81 - left - p.tail) / (2.4 - p.tail));
+          // Carry the spinning surface down the tangent to the target.
+          // The orbit stays local; the pull toward actual ink uncurls it.
+          const orbit = dim * (p.radius + p.liftOff * smooth(age / 0.7));
+          x = U * f + (1 - f) * (ox + cos(angle) * orbit);
+          y = V * f + (1 - f) * (oy + sin(angle) * orbit);
+          const loose = p.light * (0.38 + 0.45 * m * m + 0.31 * smooth(age / 0.78));
           const brightness = age < 0.32 ? power + (loose - power) * smooth(age / 0.32) : loose;
-          power = (brightness * (1 - f) + b[2] * f) * (1 - smooth((crest - p.depth + 0.139) / 0.314));
-          power += 0.055 * Math.exp(-(((crest - p.depth) * 14) ** 2));
+          // Hand each grain's light directly to the control beneath it.
+          const ink = smooth(0.5 + (burst - p.arrival) / (2 * feather));
+          const inkLight = 0.1 + 0.9 * b[2];
+          power = (brightness + (inkLight - brightness) * f * f) * (1 - ink);
         }
       } else {
         const u = smooth((t - 0.13 * m) / (1.08 + 0.25 * r)),
@@ -587,7 +664,8 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
         power = b[2] + (a[2] - b[2]) * u;
       }
       const backing = p.leaf === 5 ? min(4.9, dim * (small ? 0.031 : 0.0215)) : 0;
-      const expansion = back || age <= .32 ? 0 : smooth((age - 0.32) / 0.92) * (1 - smooth((burst - p.gather) * p.settle));
+      const expansion =
+        back || age <= 0.32 ? 0 : smooth((age - 0.32) / 0.92) * (1 - smooth(age * p.inverseFlight));
       const size =
         (0.74 + 1.05 * r ** 3 + glow * (p.leaf === 3 ? 0.66 : 0.39 + backing) + 0.46 * expansion) *
         (small ? 0.9 : 1.02) *
@@ -595,7 +673,7 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
       const alpha = clamp(power * opacity * (0.55 + 0.47 * m));
       // Short exposure on the quicker grains, proportional to their
       // measured displacement. No trails at the point of rest.
-      if (!back && (t < formedAt || (age > 0.04 && burst < 3.26)) && p.lastX !== 0 && p.r > 0.62) {
+      if (!back && (t < formedAt || (age > 0.04 && burst < p.arrival)) && p.lastX !== 0 && p.r > 0.62) {
         const vx = x - p.lastX,
           vy = y - p.lastY,
           d2 = vx * vx + vy * vy;
@@ -647,38 +725,104 @@ window.stardrop = async function (root, back, playBeat, preload = false, mount =
       gl = null;
     }
   }
-  async function play(cue) {
-    playBeat = cue;
-    previous = performance.now();
-    body.append(layer);
-    // Reuse the precomputed geometry on the gesture, without blocking
-    // on another full simulation step before the first animation frame.
-    if (preload && gl && !gl.isContextLost()) gl.drawArrays(gl.POINTS, 0, N);
-    try {
-      await new Promise((resolve, reject) => {
-        const draw = (ms) => {
-          try {
-            frame(ms);
-            if (time >= (back ? 1.48 : releaseAt + explosion.end + 0.12) || reduceMotion() || document.hidden)
-              resolve();
-            else requestAnimationFrame(draw);
-          } catch (err) {
-            reject(err);
+  // Render the two sides of the hold on separate clocks. A network
+  // delay can extend the tilt, but never consumes any of the burst.
+  function run(start, end, before) {
+    return new Promise((resolve, reject) => {
+      // A delayed frame after layout must not skip the whole release.
+      const frameLimit = start === windAt || end === beatAt ? 0.09 : 0.42;
+      let t = start,
+        previous = null;
+      const draw = (ms) => {
+        try {
+          signal?.throwIfAborted();
+          if (reduceMotion()) {
+            resolve();
+            return;
           }
-        };
-        requestAnimationFrame(draw);
-      });
-    } finally {
-      dispose();
-      root.style.removeProperty("mask-image");
-      reveal(back ? 0 : 1);
+          if (previous === null) before?.();
+          else t = min(end, t + min(frameLimit, max(0, (ms - previous) * 0.001)));
+          previous = ms;
+          frame(t);
+          if (t >= end) resolve(ms);
+          else requestAnimationFrame(draw);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      requestAnimationFrame(draw);
+    });
+  }
+  let tiltMotion;
+  body.append(layer);
+  try {
+    if (back) {
+      await run(0, 1.48);
+      return;
     }
+    const coastFrame = await run(0, beatAt);
+    let waiting = true;
+    const cuePose = coast(beatAt - formedAt);
+    // Audio usually starts right away. If decoding or a tap is pending,
+    // continue the same coast on the existing canvas, without redrawing it.
+    function awaitCue(ms) {
+      if (!waiting || signal.aborted || reduceMotion()) return;
+      cueDelay = (ms - coastFrame) * 0.001;
+      layer.style.transform = "rotate(" + (coast(beatAt - formedAt + cueDelay) - cuePose) + "rad)";
+      requestAnimationFrame(awaitCue);
+    }
+    if (coastFrame != null) requestAnimationFrame(awaitCue);
+    await opening.play(async () => {
+      waiting = false;
+      if (reduceMotion()) return;
+      // The same painted grains carry the pulse and the loading sway.
+      // The compositor interpolates even if the main thread misses a frame.
+      const duration = pulseEnd - beatAt;
+      const frames = Array.from({ length: 80 }, (_, i) => {
+        const dt = (duration * i) / 79;
+        const lift = heartbeat(dt);
+        const delta = fruitTurn(beatAt + dt) - cuePose;
+        return {
+          transform: "rotate(" + delta + "rad) scale(" + (1 + 0.086 * lift) + ")",
+          filter: "brightness(" + (1 + 0.145 * lift) + ")",
+        };
+      });
+      const motion = layer.animate(frames, { duration: duration * 1000, fill: "both", easing: "linear" });
+      layer.style.removeProperty("transform");
+      // Begin on the audio frame, without repeating the last coast frame.
+      if (document.timeline?.currentTime != null) motion.startTime = document.timeline.currentTime;
+      try {
+        await motion.finished;
+        signal.throwIfAborted();
+        if (reduceMotion()) return;
+        const sway = Array.from({ length: 65 }, (_, i) => ({
+          transform: "rotate(" + (-cuePose - swayLimit * sin((T * i) / 64)) + "rad)",
+        }));
+        tiltMotion = layer.animate(sway, { duration: swayPeriod, iterations: Infinity, easing: "linear" });
+      } finally {
+        motion.cancel();
+      }
+    });
+    signal.throwIfAborted();
+    // Both the audio and the visual beat have finished.
+    await mount(signal);
+    if (reduceMotion()) return;
+    const targets = prepareRelease();
+    const elapsed = Number(tiltMotion?.currentTime) || 0;
+    if (elapsed < 690) await new Promise((resolve) => setTimeout(resolve, 690 - elapsed));
+    await run(windAt, releaseAt + landedAt, () => {
+      const phase = (T * ((Number(tiltMotion?.currentTime) || 0) % swayPeriod)) / swayPeriod;
+      heldAngle = -direction * swayLimit * sin(phase);
+      heldSpeed = -direction * swaySpeed * cos(phase);
+      align(targets);
+      tiltMotion?.cancel();
+    });
+  } finally {
+    tiltMotion?.cancel();
+    dispose();
+    root.style.removeProperty("mask-image");
+    reveal(back ? 0 : 1);
   }
-  if (preload) {
-    frame(0, true);
-    return { play, dispose };
-  }
-  return play(playBeat);
 };
 
 // Follow the pixels collected from the selected row before the list closes.
