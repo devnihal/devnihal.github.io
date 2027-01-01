@@ -7,7 +7,7 @@ window.dawInk = (() => {
   const rand = Math.random,
     twopi = 2 * Math.PI;
   const box = (el) => el.getBoundingClientRect();
-  function sample(panel, limit, omitNotes = false) {
+  function sample(panel, limit, omitNotes = false, retain = false) {
     const rect = box(panel);
     if (!rect.width || !rect.height) return [];
     const ox = Math.floor(Math.max(0, rect.left)),
@@ -187,6 +187,14 @@ window.dawInk = (() => {
         y: oy + (((i / cw) | 0) + rand()) / scale,
         alpha: 0.25 + (0.75 * data[k]) / 255,
       };
+    }
+    if (retain && points.length) {
+      // Preserve the last visible ink for the travelling erosion edge.
+      const ink = document.createElement("canvas");
+      ink.width = cw;
+      ink.height = scratch.height;
+      ink.getContext("2d").drawImage(scratch, 0, 0);
+      points.image = { ink, ox, oy, w, h };
     }
     return points;
   }

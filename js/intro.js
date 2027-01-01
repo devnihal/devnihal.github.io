@@ -10,6 +10,69 @@ const explosion = (() => {
   return { apex, reveal: apex + 1.66, end: apex + 2.49 };
 })();
 
+// Keep the launch disc unchanged. Match equal populations of nearby
+// grains and pixels before uploading, then relax the partition seams.
+function matchHomeGrains({ sx, sy, dx, dy, radius, horizontal }) {
+  const n = sx.length,
+    random = Math.random;
+  const source = Uint32Array.from({ length: n }, (_, i) => i),
+    target = source.slice();
+  function median(ids, values, lo, hi, mid) {
+    let last = hi - 1;
+    while (lo < last) {
+      const cut = values[ids[(lo + last) >>> 1]];
+      let i = lo,
+        j = last;
+      while (i <= j) {
+        while (values[ids[i]] < cut) i++;
+        while (values[ids[j]] > cut) j--;
+        if (i <= j) {
+          const tmp = ids[i];
+          ids[i++] = ids[j];
+          ids[j--] = tmp;
+        }
+      }
+      if (mid <= j) last = j;
+      else if (mid >= i) lo = i;
+      else break;
+    }
+  }
+  function divide(lo, hi, horizontal) {
+    if (hi - lo <= 10) return;
+    const mid = (lo + hi) >>> 1;
+    median(source, horizontal ? sx : sy, lo, hi, mid);
+    median(target, horizontal ? dx : dy, lo, hi, mid);
+    divide(lo, mid, !horizontal);
+    divide(mid, hi, !horizontal);
+  }
+  divide(0, n, horizontal);
+  // Exchange a pair only if the combined squared travel falls.
+  // Leave some local variation, so grains still weave around each other.
+  const tolerance = radius * radius * 0.00014;
+  for (let k = 0; k < 10; k++) {
+    for (let i = 0; i < n; i++) {
+      const j = k < 5 ? Math.floor(random() * n) : (i + 1 + Math.floor(random() * 25)) % n;
+      const a = source[i],
+        b = source[j],
+        c = target[i],
+        d = target[j];
+      if ((sx[a] - sx[b]) * (dx[c] - dx[d]) + (sy[a] - sy[b]) * (dy[c] - dy[d]) < -tolerance) {
+        source[i] = b;
+        source[j] = a;
+      }
+    }
+  }
+  return { source, target };
+}
+// Reuse this script as a short-lived worker while the three lights orbit.
+if (typeof document === "undefined") {
+  self.onmessage = ({ data }) => {
+    const result = matchHomeGrains(data);
+    self.postMessage(result, [result.source.buffer, result.target.buffer]);
+    self.close();
+  };
+}
+
 // The grains that leave the centre are the same ones that make up the page.
 function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
   const cv = $("#grains"),
@@ -45,23 +108,24 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
       sy = sin(angle) * r;
     // A grain travelling farther has more time to settle. Neighbours
     // turn in loose groups, with the lightest particles turning first.
-    const reach = Math.min(1, Math.hypot(dx - sx, dy - sy) / (1.55 * blastRadius));
     const turn = stream * R(0.16, 0.49);
     const apex =
       explosion.apex + (depth - 0.5) * 0.16 + 0.035 * sin(angle * 2 + startAngle) + R(-0.048, 0.048);
     // Allow an actual inward flight before steering toward the page.
     const start = Math.max(explosion.apex + 0.225, apex + 0.245) + R(0, 0.135);
-    const duration = 0.9 + 0.42 * reach + 0.52 * (at - 1.6) + R(0, 0.14);
+    const duration = 0.9 + 0.52 * (at - 1.6) + R(0, 0.14);
     const seed = random() * 90;
     paths.push({
       dx,
       dy,
       sx,
       sy,
-      bx: (sy - dy) * turn,
-      by: (dx - sx) * turn * 0.82,
+      turn,
+      duration,
+      bx: 0,
+      by: 0,
       start,
-      rate: 1 / duration,
+      rate: 0,
       inverseApex: 1 / apex,
       spin: 0.014 + 0.03 * sin(seed),
       seed,
@@ -224,9 +288,54 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
     place(p.u * w, p.v * h + sin(p.f * 100) * 6, 2.12, 0.1 + 0.6 * p.f ** 3, 0.5 + p.f * p.f * 1.5, 1);
   }
 
-  if (fieldGPU?.ok) fieldGPU.upload(paths);
+  let worker = null,
+    matched = false;
+  const n = paths.length,
+    radius = blastRadius;
+  const sx = new Float32Array(n),
+    sy = new Float32Array(n),
+    dx = new Float32Array(n),
+    dy = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const p = paths[i];
+    sx[i] = p.sx;
+    sy[i] = p.sy;
+    dx[i] = p.dx;
+    dy[i] = p.dy;
+  }
+  const cloud = { sx, sy, dx, dy, radius, horizontal: w > h };
+  function routeGrains({ source, target }) {
+    if (matched) return;
+    matched = true;
+    worker?.terminate();
+    for (let i = 0; i < n; i++) {
+      const p = paths[target[i]],
+        j = source[i];
+      p.sx = sx[j];
+      p.sy = sy[j];
+      const x = p.dx - p.sx,
+        y = p.dy - p.sy;
+      p.bx = -y * p.turn;
+      p.by = x * p.turn * 0.82;
+      p.rate = 1 / (p.duration + 0.42 * Math.min(1, Math.hypot(x, y) / (1.55 * radius)));
+    }
+
+    if (fieldGPU?.ok) fieldGPU.upload(paths);
+  }
+  try {
+    worker = new Worker("js/intro.js");
+    worker.onmessage = ({ data }) => routeGrains(data);
+    worker.onerror = (event) => {
+      event.preventDefault();
+      routeGrains(matchHomeGrains(cloud));
+    };
+    worker.postMessage(cloud);
+  } catch {
+    routeGrains(matchHomeGrains(cloud));
+  }
   const streaks = paths.filter((p) => p.tail);
   function paint(sec, opacity) {
+    if (!matched) routeGrains(matchHomeGrains(cloud));
     const c = context;
     c.clearRect(0, 0, w, h);
     c.save();
@@ -280,6 +389,8 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
   return {
     paint,
     clear() {
+      matched = true;
+      worker?.terminate();
       context.clearRect(0, 0, w, h);
     },
   };

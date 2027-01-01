@@ -1,7 +1,7 @@
 "use strict";
 // Map the live page to a rotating parametric surface, then the live instrument.
 // Every index keeps its own start, fruit coordinate, angular momentum and destination.
-window.stardrop = async function (root, back, playBeat) {
+window.stardrop = async function (root, back, playBeat, preload = false, mount = null) {
   const body = document.body,
     rand = Math.random,
     { sin, cos, PI, sqrt, abs, max, min } = Math,
@@ -16,14 +16,21 @@ window.stardrop = async function (root, back, playBeat) {
     body.style.setProperty("--oldView", 1 - k);
   }
   if (reduceMotion()) {
+    if (preload) return;
     reveal(back ? 0 : 1);
     return;
   }
   const w = innerWidth,
     h = innerHeight,
     small = w < 750 || h < 540,
-    N = small ? 10500 : 22500;
+    // The sky has already measured rendering cost on this device. Keep
+    // weaker devices within the same budget through the entrance.
+    quality = cosmos.quality ?? 1,
+    N = Math.round((small ? 10500 : 22500) * Math.max(0.52, quality)),
+    grainScale = Math.sqrt((small ? 10500 : 22500) / N);
 
+  const breathe = () => new Promise((resolve) => setTimeout(resolve, 0));
+  if (preload) await breathe();
   const lead = [],
     dest = [],
     arr = (points, x, y, a = 0.8) => {
@@ -72,11 +79,15 @@ window.stardrop = async function (root, back, playBeat) {
     }
     if (!found) box(out, r, 34);
   }
-  // Use actual ink rather than drawing a rectangle around each button.
-  for (const node of root.querySelectorAll(".desk>.mast,.identity,.desk>.rail,.editor,.strip,.keys")) {
-    const maxPoints = node.matches(".keys,.editor") ? 7300 : node.matches(".identity") ? 4400 : 3050;
-    for (const p of dawInk.sample(node, maxPoints)) arr(dest, p.x, p.y, p.alpha);
+  function readDesk() {
+    mount?.();
+    // Use actual ink rather than drawing a rectangle around each button.
+    for (const node of root.querySelectorAll(".desk>.mast,.identity,.desk>.rail,.editor,.strip,.keys")) {
+      const maxPoints = node.matches(".keys,.editor") ? 7300 : node.matches(".identity") ? 4400 : 3050;
+      for (const p of dawInk.sample(node, maxPoints)) arr(dest, p.x, p.y, p.alpha);
+    }
   }
+  if (!mount) readDesk();
   // The oscilloscope has its own entrance, after the desk is interactive.
   for (let i = 0; i < 700; i++) arr(lead, rand() * w, rand() * h, 0.25);
   for (let i = 0; i < 320; i++) arr(dest, rand() * w, rand() * h, 0.15);
@@ -195,9 +206,11 @@ window.stardrop = async function (root, back, playBeat) {
       1,
     ];
   }
-  const formedAt = 2.46,
-    beatAt = formedAt + 0.2,
-    releaseAt = beatAt + 1.26;
+  const formedAt = 2.62,
+    beatAt = formedAt + 0.52,
+    pulseEnd = beatAt + 0.79,
+    windAt = pulseEnd + 0.56,
+    releaseAt = windAt + 0.58;
   // The first crest coincides with the strongest transient in arrival.mp3.
   // Give the second contraction a smaller, longer recovery.
   function heartbeat(t) {
@@ -205,7 +218,18 @@ window.stardrop = async function (root, back, playBeat) {
       smooth((t - start) / (peak - start)) * (1 - smooth((t - peak) / (end - peak)));
     return lobe(0, 0.16, 0.32) - 0.17 * lobe(0.18, 0.31, 0.405) + 0.52 * lobe(0.32, 0.456, 0.79);
   }
-  const particle = Array.from({ length: N }, (_, j) => {
+  // The emblem and its released particles share one angular velocity.
+  function windup(dt) {
+    const ramp = releaseAt - windAt,
+      speed = 5.25;
+    // Integrate a quadratic acceleration curve, then damp the same
+    // velocity once released. Both sides meet at speed radians/second.
+    const start = (speed * ramp) / 3;
+    if (dt <= 0) return start * clamp(1 + dt / ramp) ** 3;
+    return start + (speed * (1 - Math.exp(-0.94 * dt))) / 0.94;
+  }
+  const launchAngle = windup(2.56);
+  function makeParticle() {
     const from = lead[Math.floor(rand() * lead.length)],
       to = dest[Math.floor(rand() * dest.length)];
     let [x, y, z, b, leaf] = fruit();
@@ -214,7 +238,7 @@ window.stardrop = async function (root, back, playBeat) {
       wisp = rand() < 0.054;
     const far = Math.hypot(from[0] - (small ? 0.5 : 0.26), from[1] - 0.54);
     const lift = 0.42 * sin(19 * from[0] - 13 * from[1] + driftSeed) + 0.58 * cos(21 * from[1] + 5 * from[0]);
-    const start = 0.04 + 0.45 * far + 0.15 * lag + 0.11 * lift;
+    const start = max(0, 0.018 + 0.213 * far + 0.12 * lag + 0.078 * lift);
     return {
       from,
       to,
@@ -230,15 +254,28 @@ window.stardrop = async function (root, back, playBeat) {
       wisp,
       lift,
       start,
-      rate: (4.75 + 2.65 * (1 - mass) + 0.86 * lift) * (wisp ? 0.76 : 1),
+      rate: (2.99 + 1.15 * (1 - mass) + 0.38 * lift) * (wisp ? 0.82 : 1),
+      orbit: 5.68 + 0.47 * lift - 0.34 * mass + 0.32 * (lag - 0.5),
+      inverseOrbit: 1 / (2.05 + 0.25 * mass + 0.16 * lag),
+      leave: 0,
       lastX: 0,
       lastY: 0,
     };
-  });
+  }
+  const particle = new Array(N);
+  for (let i = 0; i < N; i++) {
+    if (preload && i % 3500 === 0) await breathe();
+    particle[i] = makeParticle();
+  }
   // Release the actual grains of the fruit, preserving their neighbourhoods.
   // Close to the fruit the angular drag and pitch are the original swirl.
   // Its outer reach is measured in screen diagonals, not fruit diameters.
-  if (!back) {
+  let mapped = false;
+  function prepareRelease() {
+    if (mount) {
+      readDesk();
+      for (const p of particle) p.to = dest[Math.floor(rand() * dest.length)];
+    }
     const targets = particle
       .map((p) => ({ point: p.to, angle: (Math.atan2((p.to[1] - 0.506) * h, (p.to[0] - 0.5) * w) + T) % T }))
       .sort((a, b) => a.angle - b.angle);
@@ -249,7 +286,7 @@ window.stardrop = async function (root, back, playBeat) {
       const front = clamp(
         0.52 + 0.283 * p.y - 0.223 * p.x + 0.087 * sin(4 * p.z + driftSeed) + 0.045 * cos(7 * p.x - 4 * p.y),
       );
-      p.leave = max(0, 0.58 * front + 0.2 * m * m + 0.044 * p.lag - (p.wisp ? 0.24 * p.r : 0));
+      p.leave = max(0, 0.44 * front + 0.16 * m * m + 0.044 * p.lag - (p.wisp ? 0.24 * p.r : 0));
       const at = releaseAt + p.leave;
       const side = p.x * cos(yaw) - p.z * sin(yaw),
         z = p.x * sin(yaw) + p.z * cos(yaw);
@@ -273,7 +310,7 @@ window.stardrop = async function (root, back, playBeat) {
         (0.74 + 0.29 * cos(stream) - 0.28 * m + 0.11 * sin(angle * 2) + jitter * 0.3);
       p.flux = jitter + 0.035 * sin(19 * angle - 13 * r);
       const landing = r + p.speed * 0.558;
-      p.order = (angle + 5.96 - p.fold - p.pitch * (landing - 0.78) + p.flux + T) % T;
+      p.order = (angle + launchAngle - p.fold - p.pitch * (landing - 0.78) + p.flux + T) % T;
       p.reach = min(1.36, 0.085 + 0.43 * landing + 0.28 * rand()) * (0.52 + 0.54 * rand());
     }
     // Nearby grains go to nearby sectors of the desk. Send the grains for
@@ -291,11 +328,17 @@ window.stardrop = async function (root, back, playBeat) {
       p.settle = 1 / (finish - p.gather);
       p.curl = 0.17 + 0.24 * p.lag;
     }
+    mapped = true;
   }
-  const layer = document.createElement("canvas");
+  if (!back && !mount) prepareRelease();
+  if (preload) {
+    await breathe();
+    if (!root.isConnected) return;
+  }
+  let layer = document.createElement("canvas");
   layer.id = "passage";
   layer.setAttribute("aria-hidden", "true");
-  body.append(layer);
+
   let gl,
     ctx,
     buf,
@@ -355,15 +398,22 @@ window.stardrop = async function (root, back, playBeat) {
       gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     } else ctx = layer.getContext("2d");
   } catch {
-    layer.remove();
-    reveal(back ? 0 : 1);
-    return;
+    useCanvas();
+  }
+  function useCanvas() {
+    const replacement = layer.cloneNode(false);
+    if (layer.isConnected) layer.replaceWith(replacement);
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    gl = null;
+    layer = replacement;
+    ctx = layer.getContext("2d");
+    cw = 0;
   }
   function fit() {
     cw = innerWidth;
     ch = innerHeight;
     dim = min(cw * 0.286, ch * 0.162, 198);
-    dpr = min(1.75, devicePixelRatio || 1);
+    dpr = min(quality < 0.6 ? 1 : 1.75, devicePixelRatio || 1);
     layer.width = cw * dpr;
     layer.height = ch * dpr;
     if (gl) gl.viewport(0, 0, layer.width, layer.height);
@@ -375,33 +425,47 @@ window.stardrop = async function (root, back, playBeat) {
   fit();
   // The cue is tied to this animation clock, independent of load time.
   let beatPlayed = false;
-  let started,
-    time = 0;
-  function frame(ms) {
+  let previous,
+    time = 0,
+    oldOpacity = -1;
+  function frame(ms, prime = false) {
+    if (gl?.isContextLost()) useCanvas();
     if (cw !== innerWidth || ch !== innerHeight) fit();
-    // Analytic paths need no physics substeps. Slow displays should skip
-    // missed frames, never stretch the intro beyond its intended duration.
-    started ??= ms;
-    time = max(0, (ms - started) * 0.001);
+    // Measure wall time between frames. A long browser stall should
+    // never skip the entire gathering or the beat, even on a cold start.
+    const dt = max(0, (ms - (previous ?? ms)) * 0.001);
+    time += min(time === 0 ? 0.24 : 0.7, dt);
+    previous = ms;
+    if (!back && !mapped && time >= formedAt) {
+      // Cold load only. The controls and destination samples are ready
+      // before the pulse, without delaying the first visible movement.
+      prepareRelease();
+      previous = performance.now();
+      time = formedAt;
+    }
     if (!back && !beatPlayed && time >= beatAt) {
       beatPlayed = true;
       // Even after a missed frame, show the whole beat with the cue.
-      started = ms - beatAt * 1000;
       time = beatAt;
       playBeat?.();
     }
     const t = time;
     const out = smooth((t - (back ? 0.02 : 0.085)) / (back ? 0.33 : 0.42)),
       enter = back ? smooth((t - 1.03) / 0.43) : 0;
-    body.style.setProperty("--oldView", back ? enter : 1 - out);
+    const opacityBefore = back ? enter : 1 - out;
+    if (!prime && oldOpacity !== opacityBefore) {
+      oldOpacity = opacityBefore;
+      body.style.setProperty("--oldView", opacityBefore);
+    }
     const diag = 0.5 * Math.hypot(cw, ch);
     const burst = max(0, t - releaseAt);
-    const spin = 6.18 * (1 - Math.exp(-1.58 * max(0, burst - 0.11))) ** 2;
+    const leadTurn = windup(t - releaseAt);
+
     const crest = (burst - 3.32) / 0.96;
     if (back) root.style.opacity = 1 - out;
     else if (crest > -0.16) {
-      const tip = max(0, (crest + 0.115) * diag),
-        edge = max(0, (crest - 0.082) * diag);
+      const tip = max(0, (crest + 0.183) * diag),
+        edge = max(0, (crest - 0.144) * diag);
       root.style.maskImage =
         "radial-gradient(circle at 50% 50.6%, #000 " + edge + "px, transparent " + tip + "px)";
       root.style.opacity = 1;
@@ -411,13 +475,18 @@ window.stardrop = async function (root, back, playBeat) {
     const pull = smooth(t / formedAt),
       follow = smooth((beat + 0.08) / 0.78);
     const turn = -0.215 + 0.283 * pull - 0.204 * follow + 0.051 * smooth((beat - 0.64) / 0.52);
-    const tilt = 0.115 + 0.132 * pull + 0.093 * follow - 0.045 * smooth((beat - 0.6) / 0.55);
+    const incomingTurn = -1.92 * (1 - smooth((t - 0.73) / (formedAt - 0.73)));
+    const tilt =
+      incomingTurn + leadTurn + 0.115 + 0.132 * pull + 0.093 * follow - 0.045 * smooth((beat - 0.6) / 0.55);
     const cy = cos(turn),
       sy = sin(turn),
       sn = sin(tilt),
       cs = cos(tilt);
-    const space = dim * (0.963 + 0.037 * pull + 0.086 * pulse - 0.049 * smooth((beat - 1.025) / 0.235));
-    const lock = smooth((t - 1.8) / (formedAt - 1.8));
+    const space =
+      dim * (0.963 + 0.037 * pull + 0.086 * pulse - 0.049 * smooth((t - windAt) / (releaseAt - windAt)));
+    const lock = smooth((t - 1.86) / (formedAt - 1.86));
+    const ox = cw * 0.5,
+      oy = ch * 0.506 + sin(t * 3) * dim * 0.02;
     let traces = N;
     if (!gl) ctx.clearRect(0, 0, cw, ch);
     const opacity = (0.08 + 0.92 * out) * (1 - enter);
@@ -437,8 +506,6 @@ window.stardrop = async function (root, back, playBeat) {
         glow = 0;
       const age = back ? 0 : max(0, burst - p.leave);
       if (!back) {
-        const ox = cw * 0.5,
-          oy = ch * 0.506 + sin(t * 3) * dim * 0.02;
         if (age < 0.32) {
           const lift = smooth(age / 0.32);
           const side = p.x * cy - p.z * sy,
@@ -454,22 +521,30 @@ window.stardrop = async function (root, back, playBeat) {
           const free = (1 - lock) * (1 + q + q * q * 0.5) * Math.exp(-q);
           const flow = 1 - free,
             track = 4 * free * flow;
-          const arc = track * (0.36 + 0.34 * p.lift + 0.08 * m);
-          const breeze = dim * track * 0.19;
-          const scatter = (p.wisp ? 0.15 : 0.004) * dim * flow * (1 - lock);
-          const residual = dim * 0.004 * lock;
+          // The page's ink turns around the centre as its radius contracts.
+          // Different depths slip past one another. The destination surface
+          // is turning as well, so there is no stationary logo underneath.
+          const phase = smooth(elapsed * p.inverseOrbit);
+          const arc = p.orbit * phase + 0.19 * track * p.lift;
+          const ca = cos(arc),
+            sa = sin(arc);
+          const dx = X - ox,
+            offsetY = Y - oy;
+          const sweep = free * (1 + 0.11 * track);
+          const breeze = dim * track * (0.125 + 0.047 * m);
+          const scatter = dim * (0.004 * flow + (p.wisp ? 0.15 : 0) * flow * (1 - lock));
           x =
             sx +
-            (X - sx) * free -
-            (Y - oy) * arc +
+            (ox - sx) * free +
+            (dx * ca - offsetY * sa) * sweep +
             breeze * sin(p.angle + elapsed * 3) +
-            (scatter + residual) * cos(p.angle + t * 3);
+            scatter * cos(p.angle + t * 3);
           y =
             syy +
-            (Y - syy) * free +
-            (X - ox) * arc +
+            (oy - syy) * free +
+            (dx * sa + offsetY * ca) * sweep +
             breeze * cos(p.angle + elapsed * 3) +
-            (scatter + residual) * sin(p.angle + t * 3);
+            scatter * sin(p.angle + t * 3);
           const shade = p.b * (0.81 + 0.23 * clamp(0.42 + 0.61 * z - 0.52 * side - 0.14 * p.y));
           const illuminate = flow * (1 - lift);
           glow = illuminate;
@@ -485,8 +560,8 @@ window.stardrop = async function (root, back, playBeat) {
           const flight = (1 - Math.exp(-span * 1.63)) * 0.614;
           const radial = p.radius + p.speed * flight;
           const shear =
-            spin - p.pitch * (radial - 0.78) - p.fold + p.flux + 0.07 * sin(radial * 5.3 + freeTime * 4);
-          const angle = p.roll + shear * impulse;
+            -p.pitch * (radial - 0.78) - p.fold + p.flux + 0.07 * sin(radial * 5.3 + freeTime * 4);
+          const angle = p.roll + leadTurn + shear * impulse;
           // Let the vortex develop before it opens out across the viewport.
           const spread = smooth((age - 0.28) / (p.gather - p.leave - 0.28));
           const radius = dim * radial * (1 - spread) + diag * p.reach * spread;
@@ -501,8 +576,8 @@ window.stardrop = async function (root, back, playBeat) {
           y = ch * 0.506 + py * (1 - f) + (ry - rx * arc * 0.5) * f;
           const loose = 0.54 + 0.53 * m * m + 0.18 * impulse;
           const brightness = age < 0.32 ? power + (loose - power) * smooth(age / 0.32) : loose;
-          power = (brightness * (1 - f) + b[2] * f) * (1 - smooth((crest - p.depth + 0.08) / 0.19));
-          power += 0.21 * Math.exp(-(((crest - p.depth) * 23) ** 2));
+          power = (brightness * (1 - f) + b[2] * f) * (1 - smooth((crest - p.depth + 0.139) / 0.314));
+          power += 0.055 * Math.exp(-(((crest - p.depth) * 14) ** 2));
         }
       } else {
         const u = smooth((t - 0.13 * m) / (1.08 + 0.25 * r)),
@@ -512,14 +587,15 @@ window.stardrop = async function (root, back, playBeat) {
         power = b[2] + (a[2] - b[2]) * u;
       }
       const backing = p.leaf === 5 ? min(4.9, dim * (small ? 0.031 : 0.0215)) : 0;
-      const expansion = back ? 0 : smooth((age - 0.32) / 0.92) * (1 - smooth((burst - p.gather) * p.settle));
+      const expansion = back || age <= .32 ? 0 : smooth((age - 0.32) / 0.92) * (1 - smooth((burst - p.gather) * p.settle));
       const size =
         (0.74 + 1.05 * r ** 3 + glow * (p.leaf === 3 ? 0.66 : 0.39 + backing) + 0.46 * expansion) *
-        (small ? 0.9 : 1.02);
+        (small ? 0.9 : 1.02) *
+        grainScale;
       const alpha = clamp(power * opacity * (0.55 + 0.47 * m));
       // Short exposure on the quicker grains, proportional to their
       // measured displacement. No trails at the point of rest.
-      if (!back && (t < 2.35 || (age > 0.04 && burst < 3.26)) && p.lastX !== 0 && p.r > 0.62) {
+      if (!back && (t < formedAt || (age > 0.04 && burst < 3.26)) && p.lastX !== 0 && p.r > 0.62) {
         const vx = x - p.lastX,
           vy = y - p.lastY,
           d2 = vx * vx + vy * vy;
@@ -562,30 +638,47 @@ window.stardrop = async function (root, back, playBeat) {
       gl.drawArrays(gl.POINTS, 0, traces);
     }
   }
-  try {
-    await new Promise((resolve, reject) => {
-      const draw = (ms) => {
-        try {
-          frame(ms);
-          if (time >= (back ? 1.48 : releaseAt + explosion.end + 0.12) || reduceMotion() || document.hidden)
-            resolve();
-          else requestAnimationFrame(draw);
-        } catch (err) {
-          reject(err);
-        }
-      };
-      requestAnimationFrame(draw);
-    });
-  } finally {
+  function dispose() {
     layer.remove();
-    root.style.removeProperty("mask-image");
     if (gl) {
       gl.deleteBuffer(buf);
       gl.deleteProgram(program);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
+      gl = null;
     }
-    reveal(back ? 0 : 1);
   }
+  async function play(cue) {
+    playBeat = cue;
+    previous = performance.now();
+    body.append(layer);
+    // Reuse the precomputed geometry on the gesture, without blocking
+    // on another full simulation step before the first animation frame.
+    if (preload && gl && !gl.isContextLost()) gl.drawArrays(gl.POINTS, 0, N);
+    try {
+      await new Promise((resolve, reject) => {
+        const draw = (ms) => {
+          try {
+            frame(ms);
+            if (time >= (back ? 1.48 : releaseAt + explosion.end + 0.12) || reduceMotion() || document.hidden)
+              resolve();
+            else requestAnimationFrame(draw);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        requestAnimationFrame(draw);
+      });
+    } finally {
+      dispose();
+      root.style.removeProperty("mask-image");
+      reveal(back ? 0 : 1);
+    }
+  }
+  if (preload) {
+    frame(0, true);
+    return { play, dispose };
+  }
+  return play(playBeat);
 };
 
 // Follow the pixels collected from the selected row before the list closes.
@@ -658,7 +751,7 @@ window.scatterChoice = function (root, beat, source) {
   for (const group of cohorts) {
     const { x, y, width, height, stem, distance } = group;
     const order = (distance - shortest) / max(1, longest - shortest);
-    const anchor = 0.69 + 0.57 * order;
+    const anchor = 0.89 + 0.76 * order;
     const columns = stem ? 1 : Math.ceil(width / grain),
       rows = Math.ceil(height / (stem ? 1.6 : grain));
     const unit = width / columns,
@@ -675,8 +768,8 @@ window.scatterChoice = function (root, beat, source) {
         const dx = left + unit * (0.23 + rand() * 0.54) - sx;
         const dy = top + line * (0.23 + rand() * 0.54) - sy;
         const delay = 0.012 + 0.115 * rand() + 0.05 * p.u;
-        const arrival = anchor + 0.49 * (0.82 * rand() + 0.18 * rand());
-        group.finish = max(group.finish, arrival + 0.045);
+        const arrival = anchor + 0.59 * (0.82 * rand() + 0.18 * rand());
+        group.finish = max(group.finish, arrival + 0.24);
         const travel = hypot(dx, dy);
         const drift = min(small ? 64 : 104, 19 + travel * 0.21) * (0.19 + 0.81 * rand());
         // Streamlines follow neighbouring letters at release. The loose
@@ -719,6 +812,7 @@ window.scatterChoice = function (root, beat, source) {
     source.remove();
     for (const { node } of cohorts) {
       node.removeAttribute("data-arriving");
+      node.style.removeProperty("--landed");
     }
   }
   for (const { node } of cohorts) node.setAttribute("data-arriving", "");
@@ -738,18 +832,24 @@ window.scatterChoice = function (root, beat, source) {
     g.clearRect(0, 0, w, h);
     source.move(time);
     for (const group of cohorts) {
-      if (group.done || time < group.finish) continue;
-      // Every cell already contains ink. Restore the editable DOM in place.
-      group.node.removeAttribute("data-arriving");
-      group.done = true;
+      if (group.done) continue;
+      // The grains lose density as the real note picks up its texture.
+      // Both use the same eased value, independently for each note.
+      group.inkIn = smooth(1 + (time - group.finish) / 0.54);
+      if (group.inkIn > 0) group.node.style.setProperty("--landed", group.inkIn.toFixed(3));
+      if (time >= group.finish) {
+        group.node.removeAttribute("data-arriving");
+        group.node.style.removeProperty("--landed");
+        group.done = true;
+      }
     }
     for (const p of threads) {
       if (p.group.done || time < p.delay - 0.08) continue;
       if (time >= p.arrival) {
-        const fill = smooth((time - p.arrival) / 0.045);
-        const width = p.size + (p.unit + 0.28 - p.size) * fill;
-        const height = p.size + (p.line + 0.28 - p.size) * fill;
-        g.globalAlpha = p.tone;
+        const fill = smooth((time - p.arrival) / 0.17);
+        const width = p.size + (p.unit * 0.92 - p.size) * fill;
+        const height = p.size + (p.line * 0.92 - p.size) * fill;
+        g.globalAlpha = p.tone * (1 - p.group.inkIn);
         g.fillRect(p.left + (p.unit - width) * 0.5, p.top + (p.line - height) * 0.5, width, height);
         continue;
       }
@@ -757,13 +857,14 @@ window.scatterChoice = function (root, beat, source) {
       const f = t * (0.62 + t * (1.76 - 1.38 * t)),
         arch = 4 * f * (1 - f);
       const phase = p.phase + 4.86 * t;
-      const air = sin(PI * t) * p.drift;
+      const air = sin(PI * t) * p.drift * (1 - t * t);
       const bend = p.bend * arch;
       const x = p.x + f * p.dx - p.dy * bend + air * cos(phase);
       const y = p.y + f * p.dy + p.dx * bend + air * sin(phase) - arch * (beat ? 10 : min(h * 0.067, 57));
       const emission = smooth((time - p.delay + 0.08) / 0.14);
       const strike = smooth((t - 0.85) / 0.15);
-      g.globalAlpha = emission * (p.alpha * (0.42 + 0.46 * f) * (1 - strike) + p.tone * strike);
+      g.globalAlpha =
+        emission * (1 - p.group.inkIn) * (p.alpha * (0.42 + 0.46 * f) * (1 - strike) + p.tone * strike);
       g.fillRect(x - p.size * 0.5, y - p.size * 0.5, p.size, p.size);
     }
     id = requestAnimationFrame(frame);

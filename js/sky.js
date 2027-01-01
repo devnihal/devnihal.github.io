@@ -891,6 +891,7 @@ const cosmos = (() => {
   }
   addEventListener("resize", () => {
     if (!phase) return;
+    plan?.clear();
     plan = null;
 
     if (ready) prepare();
@@ -1088,6 +1089,7 @@ const cosmos = (() => {
   requestAnimationFrame(frame);
   return {
     opening,
+    get quality() { return quality; },
     sampleFigure() {
       return P.slice(0,count).filter(p => p.b > 0.025).map(p=>[p.x*w+(p.dx||0),p.y*h+(p.dy||0)]);
     },

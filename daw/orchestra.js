@@ -40,6 +40,7 @@ const Studio = (() => {
         failed = true;
       });
     cue();
+    if (!active) bundle.then(() => document.fonts.ready).then(scheduleWarmup);
     return bundle;
   }
   // One studio context from the first tap through playback. Neither path
@@ -144,17 +145,76 @@ const Studio = (() => {
     root = null;
     ui = null;
     for (const el of $$("header,main,footer,#touch")) el.inert = false;
-    document.body.classList.remove("inStudio");
+    document.body.classList.remove("inStudio", "launching");
     document.body.style.removeProperty("--oldView");
     document.title = "After hours · Mohammed Nihal";
     active = false;
     busy = false;
     ambience(false);
     cosmos.resize();
+    if (bundle) bundle.then(scheduleWarmup);
     $(".berryLink")?.focus({ preventScroll: true });
   }
+  // Build the silent, inert desk while After hours is idle. Keep at most
+  // one prepared entrance, and discard its screen-space map on resize.
+  let warm,
+    waiting = 0;
+  function makeDesk(defer = false) {
+    const node = document.createElement("section");
+    node.id = "studio";
+    node.inert = true;
+    node.tabIndex = -1;
+    node.setAttribute("aria-label", "Music studio");
+    node.style.opacity = 0;
+    node.style.pointerEvents = "none";
+    document.body.append(node);
+    try {
+      return { root: node, ui: defer ? null : window.buildInstrument(node, back, instrumentContext) };
+    } catch (error) {
+      node.remove();
+      throw error;
+    }
+  }
+  function discard() {
+    clearTimeout(waiting);
+    if (!warm) return;
+    const cache = warm;
+    warm = null;
+    cache.ui.stop();
+    cache.root.remove();
+    cache.passage.then((pass) => pass?.dispose());
+  }
+  function scheduleWarmup() {
+    clearTimeout(waiting);
+    if (active || warm || failed || location.hash !== "#after-hours" || reduceMotion()) return;
+    waiting = setTimeout(() => {
+      if (active || warm || location.hash !== "#after-hours" || document.hidden) return;
+      if (changing || document.body.classList.contains("opening")) return scheduleWarmup();
+      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 0));
+      idle(
+        () => {
+          if (active || warm || changing || location.hash !== "#after-hours" || document.hidden) return;
+          try {
+            warm = makeDesk();
+            warm.passage = window.stardrop(warm.root, false, null, true).catch(() => null);
+          } catch {
+            /* Retry from a clean desk on the next gesture. */
+          }
+        },
+        { timeout: 500 },
+      );
+    }, 180);
+  }
+  addEventListener("resize", () => {
+    discard();
+    if (bundle) bundle.then(scheduleWarmup);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && bundle) bundle.then(scheduleWarmup);
+  });
   async function open() {
     busy = active = true;
+    document.body.classList.add("launching");
     entrance();
     toggleNav(false);
     if ($(".starboard")) {
@@ -170,20 +230,27 @@ const Studio = (() => {
         route();
         return;
       }
-      root = document.createElement("section");
-      root.id = "studio";
-      root.inert = true;
-      root.tabIndex = -1;
-      root.setAttribute("aria-label", "Music studio");
-      root.style.opacity = 0;
-      document.body.append(root);
-      ui = window.buildInstrument(root, back, instrumentContext);
+      if (!warm && !reduceMotion())
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const desk = warm || makeDesk(!reduceMotion());
+      warm = null;
+      root = desk.root;
+      ui = desk.ui;
+      const pass = await desk.passage;
+      root.style.removeProperty("pointer-events");
       for (const el of $$("header,main,footer,#touch")) el.inert = true;
       dust.stop();
       document.body.classList.add("inStudio");
       ambience(true);
       document.title = "Studio · Mohammed Nihal";
-      await window.stardrop(root, false, opening.play);
+      const mount = () => {
+        ui ??= window.buildInstrument(root, back, instrumentContext);
+      };
+      if (pass) await pass.play(opening.play);
+      else await window.stardrop(root, false, opening.play, false, ui ? null : mount);
+      // Motion preferences or backgrounding can finish before the hold.
+      mount();
+      document.body.classList.remove("launching");
       root.style.opacity = 1;
       root.inert = false;
       root.focus({ preventScroll: true });
@@ -222,6 +289,7 @@ const Studio = (() => {
   }
   function sync() {
     const wants = location.hash === hash;
+    if (!wants && location.hash !== "#after-hours") discard();
     if (busy) return true;
     if (active) {
       if (!wants) close();

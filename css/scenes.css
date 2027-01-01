@@ -1209,3 +1209,9 @@ body.still .brand :is(.reflection, .crownLight) {
  body:not(.still) .berryLink:is(:hover,:focus-visible) b{opacity:1;transform:none;transition-delay:calc(19ms * var(--n));animation:seedMeter .54s calc(.26s + .098s * var(--n)) ease-in-out infinite alternate}
 }
 @keyframes seedMeter{to{scale:1 .31;filter:drop-shadow(0 0 4px #fff)}}
+@media (prefers-reduced-motion:no-preference){
+  body.launching .berryLink .seedWave b,body .berryLink:active .seedWave b{opacity:1;transform:none;animation:seedMeter .31s calc(.032s * var(--n)) ease-in-out infinite alternate}
+  body.launching .berryLink svg{opacity:.12}
+  body.launching .berryLink span:first-child,body .berryLink:active span:first-child{animation:berryLift .68s ease-in-out infinite alternate}
+  @keyframes berryLift{to{text-shadow:0 0 9px #fff9}}
+}

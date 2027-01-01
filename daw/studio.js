@@ -355,14 +355,14 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     hovering = null;
   }
   on(root, "pointerover", (e) => {
-    if (e.pointerType !== "mouse" || e.buttons || trigger || !ready) return;
+    if (e.pointerType !== "mouse" || e.buttons || trigger || !ready || !pop.hidden) return;
     const node = e.target.closest("[data-tip]");
     if (node === hovering) return;
     hideTip();
     if (!node || node.disabled || node.querySelector("span")?.textContent === node.dataset.tip) return;
     hovering = node;
     tipID = setTimeout(() => {
-      if (!node.isConnected || !node.matches(":hover") || trigger) return;
+      if (!node.isConnected || !node.matches(":hover") || trigger || !pop.hidden) return;
       const r = node.getBoundingClientRect();
       tip.textContent = node.dataset.tip;
       tip.style.left =
@@ -381,6 +381,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     trigger.removeAttribute("aria-controls");
     trigger.removeAttribute("aria-activedescendant");
     trigger = null;
+    if (!list.hidden) fx.scatter(list, "menu");
     fx.finish(list);
     list.hidden = true;
     list.innerHTML = "";
@@ -581,10 +582,14 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     }
   });
   function openPop(id, event, html) {
+    hideTip();
     if (!pop.hidden && pop.dataset.origin === id) {
       hidePop();
       return;
     }
+    if (!pop.hidden) hidePop();
+    dismiss();
+    el(id).setAttribute("aria-expanded", "true");
     pop.dataset.origin = id;
     pop.innerHTML = html;
     pop.hidden = false;
@@ -592,12 +597,15 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     fx.unfold(pop, originOf(el(id), event));
   }
   function hidePop() {
+    if (pop.hidden) return;
+    el(pop.dataset.origin)?.setAttribute("aria-expanded", "false");
+    fx.scatter(pop, "menu");
     fx.finish(pop);
     pop.hidden = true;
     pop.innerHTML = "";
   }
   on(root, "pointerdown", (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest(".tools")) hidePop();
+    if (!pop.hidden && !pop.contains(e.target) && !el(pop.dataset.origin)?.contains(e.target)) hidePop();
   });
   on(root, "keydown", (e) => {
     if (e.key === "Escape" && !pop.hidden) {
@@ -1224,6 +1232,8 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     for (const p of shown)
       if (!pitches.has(p)) keyBox.firstChild.children[p - 21]?.classList.remove("struck");
     for (const p of pitches) if (!shown.has(p)) keyBox.firstChild.children[p - 21]?.classList.add("struck");
+    for (const p of shown) if (!pitches.has(p)) viewport?.light(p, false);
+    for (const p of pitches) if (!shown.has(p)) viewport?.light(p, true);
     shown = pitches;
   }
   function shiftOct(d) {
@@ -1660,9 +1670,11 @@ window.buildInstrument = function (root, exit, instrumentContext) {
             '" data-pitch="' +
             (108 - i) +
             '">' +
+            "<span>" +
             note(108 - i) +
-            "</button>",
+            "</span></button>",
       ).join("");
+      for (const p of shown) viewport?.light(p, true);
       pitch.style.gridTemplateRows = "repeat(" + rows + ",1fr)";
       pan(viewStart, (108 - viewPitch + 0.5) * row - H / 2);
       draw();
@@ -2318,6 +2330,9 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       if (newSpark) lastSpark = ms;
     }
     viewport = {
+      light(p, on) {
+        if (!drums) pitch.children[108 - p]?.classList.toggle("lit", on);
+      },
       release,
       layout,
       pan,
@@ -2885,6 +2900,10 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       change(id, (v) => {
         remember();
         const added = p[id] === "none";
+        const switching = waveKeys.includes(id);
+        const scope = el(id).closest(".scope");
+        const shut = switching && v === "none";
+        if (shut && !added) fx.scatter(scope, "osc");
         if (v === "none" && waveKeys.includes(id)) p.mutedShape[waveKeys.indexOf(id)] = p[id];
         p[id] = id === "delaySteps" ? +v : v;
         if (added && id === "waveC" && !p.levelC) p.levelC = 22;
@@ -2894,7 +2913,11 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         dirty.add(id);
         cancelAnimationFrame(raf);
         plot();
-        fx.form(el(id).closest(".scope"), null, "local", false, { ...originOf(el(id)), kind: "synth" });
+        if (!shut) {
+          const powerUp = switching && added;
+          const source = powerUp ? el("switch" + "abc"[waveKeys.indexOf(id)]) : el(id);
+          fx.form(scope, null, "local", false, { ...originOf(source), kind: powerUp ? "charge" : "synth" });
+        }
         preview(12 * (oct + 1));
       });
     }
@@ -3019,9 +3042,12 @@ window.buildInstrument = function (root, exit, instrumentContext) {
   }
   function render(instant = false, origin = null, fresh = false) {
     finishChoice();
-    const animate = ready && !instant && !reduceMotion();
-    const old = animate && !origin ? fx.captureInk(scene, flyingScore) : null;
-    const oldTools = animate && !origin ? fx.captureInk(ctrl) : null;
+    fx.clearTrails();
+    const sameScore = flyingScore && root.dataset.view === String(tab);
+    const animate = ready && !instant && !sameScore && !reduceMotion();
+    const previous = ["piano", "drums", "synth", "mixer"][Number(root.dataset.view)];
+    const old = animate ? fx.captureInk(scene, flyingScore, origin && previous) : null;
+    const oldTools = animate ? fx.captureInk(ctrl, false, origin && "tools") : null;
     fx.finish(scene);
     fx.finish(ctrl);
     hideTip();
@@ -3115,9 +3141,9 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       age = still ? 3 : Math.max(0, (ms - waveStart) * 0.001);
     g.clearRect(0, 0, w, h);
     if (age < 0.13) return;
-    // Draw the moving waveform at full amplitude from the first visible
-    // grain. The reveal travels in the same direction as the waveform.
-    const head = easeWave((age - 0.13) / 1.66) * 1.26;
+    // Two moving strands unfurl together. Their leading grains rise and
+    // fall out of phase, then drift into the live signal without a cut.
+    const head = easeWave((age - 0.13) / 1.95) * 1.49;
     const t = still ? 1 : (age - 0.13) * 0.45;
     if (rack) rack.meter.getFloatTimeDomainData(signal);
     let amp = 0;
@@ -3134,12 +3160,13 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         x = f * w,
         a = f * 10.8 - t * 0.55,
         b = k * 2 - 1;
-      const revealed = head >= 1.26 ? 1 : easeWave((head - f - 0.066 * k) / 0.19);
+      const local = head - f - 0.057 * k - 0.034 * sin(a * 1.3 + v * 2);
+      const revealed = easeWave(local / 0.24);
       if (!revealed) continue;
       const env = sin(Math.PI * f) ** 0.75;
       let y;
       if (haze < 0.085) {
-        y = h * v;
+        y = h * (0.05 + 0.9 * v);
         g.globalAlpha = r * 0.53 * env * revealed;
       } else {
         const lane = haze < 0.46 ? -1 : 1;
@@ -3150,12 +3177,17 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         const width = 0.036 + 0.1 * (1 + sin(a + v * 4 + t * 0.3)) * (0.8 + live);
         const spr = b ** 3 * width * (r + 0.24) * (haze < 0.2 ? 2.2 : 1);
         const line = live * 0.16 * signal[Math.floor(1000 * f)];
-        y = h * (0.5 + env * (wave * (0.37 + live * 0.22) + spr + line));
+        const settling = easeWave(local / 0.39);
+        const lift =
+          settling < 1 ? (1 - settling) * (0.24 * lane + 0.13 * sin(13 * local + f * 9 + v * 1.5)) : 0;
+        const displacement = env * (lift + wave * (0.32 + live * 0.18) + spr + line);
+        // Soft shoulder retains the peaks without a hard cropped edge.
+        y = h * 0.5 + Math.max(0, h * 0.5 - 1.6) * Math.tanh(2.07 * displacement);
         g.globalAlpha =
           revealed * Math.min(0.97, env * (0.12 + 0.66 * r * r) * (1 - 0.5 * Math.abs(b)) * (1 + live));
       }
       const d = 0.44 + 1.1 * r * r + 0.48 * live;
-      g.fillRect(x, y, d, d);
+      g.fillRect(x - d * 0.5, y - d * 0.5, d, d);
     }
     g.globalAlpha = 1;
   }
@@ -3181,7 +3213,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       for (const b of all(".current")) b.classList.remove("current");
       highlight();
     }
-    const entering = ms - waveStart < 1800;
+    const entering = ms - waveStart < 2150;
     if (ms - lastArt < (entering ? 0 : playing || pressedKeys.size ? 30 : 54)) return;
     lastArt = ms;
     if (!reduceMotion()) waves(ms);

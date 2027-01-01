@@ -37,7 +37,11 @@ window.dawDust = function (root) {
           p.y +
           p.dy * drift +
           (p.wake ? p.bend * Math.sin(5 * u + p.wake) * u : p.bend * Math.sin(u * Math.PI));
-      if (p.wake && x < p.left) continue;
+      if (
+        p.clip &&
+        (x < p.clip.left || y < p.clip.top || x + p.size > p.clip.right || y + p.size > p.clip.bottom)
+      )
+        continue;
       g.globalAlpha = (1 - u ** 1.3) * p.power * (p.inward ? Math.min(1, (1 - t) * 6) : 1);
       g.fillRect(x, y, p.size, p.size);
     }
@@ -59,7 +63,7 @@ window.dawDust = function (root) {
       inward,
       start: performance.now() + delay,
       wake: wake?.phase,
-      left: wake?.left,
+      clip: wake?.bounds,
       bend: wake ? 1 + r() * 3.8 : (r() - 0.5) * 12,
       size: wake ? 0.88 + r() * 1.03 : 0.55 + r() * 1.26,
       power: wake ? 0.55 + 0.44 * r() : 0.36 + 0.6 * r(),
@@ -111,6 +115,12 @@ window.dawDust = function (root) {
       );
     }
   }
+  function clearTrails() {
+    if (!particles.length) return;
+    particles = particles.filter((p) => !p.clip);
+    g.clearRect(0, 0, w, h);
+  }
+  root.addEventListener("scroll", clearTrails, { passive: true });
   function hit(node, x, tail = false) {
     if (reduceMotion() || !node) return;
     const b = node.getBoundingClientRect(),
@@ -132,7 +142,7 @@ window.dawDust = function (root) {
         life,
         false,
         r() * 12,
-        { phase: time * 8 + lift * 1.6, left: v.left },
+        { phase: time * 8 + lift * 1.6, bounds: v },
       );
     }
   }
@@ -149,9 +159,98 @@ window.dawDust = function (root) {
     task.canvas.remove();
     task.backing?.remove();
   }
-  function captureInk(node, omitNotes = false) {
+  function captureInk(node, omitNotes = false, kind = null) {
     if (reduceMotion() || !node?.isConnected) return [];
-    return dawInk.sample(node, innerWidth < 760 ? 4300 : 9200, omitNotes);
+    const points = dawInk.sample(node, innerWidth < 760 ? 4300 : 9200, omitNotes, !!kind);
+    points.kind = kind;
+    return points;
+  }
+  function menuGrains(points, b) {
+    // Sparse grains fill the surface as well as the text, with a slight
+    // concentration at the rim. The panel itself shares the ink mask.
+    const count = Math.min(1300, Math.ceil((b.width * b.height) / 39));
+    for (let i = 0; i < count; i++) {
+      let u = r(),
+        v = r();
+      const edge = r() < 0.21;
+      if (edge) {
+        if (r() < 0.5) u = Math.round(u);
+        else v = Math.round(v);
+      }
+      points.push({
+        x: b.left + 2 + u * (b.width - 4),
+        y: b.top + 2 + v * (b.height - 4),
+        alpha: (edge ? 0.24 : 0.09) * (0.4 + r()),
+      });
+    }
+  }
+  const exits = new Set();
+  function scatter(node, kind) {
+    if (!node?.isConnected || node.hidden || reduceMotion()) return;
+    const b = node.getBoundingClientRect();
+    if (!b.width || !b.height) return;
+    const wave = kind === "osc";
+    const flight = transitions.get(node);
+    // On a quick second tap, break up what has arrived so far.
+    const partial = flight?.live && flight.progress < 0.72;
+    const points = partial
+      ? flight.live.filter((p) => p.visible).map((p) => ({ x: p.lastX, y: p.lastY, alpha: p.visible }))
+      : dawInk.sample(wave ? node.querySelector("svg.touchScope") || node : node, 2400);
+    if (!partial && !wave) menuGrains(points, b);
+    finish(node);
+    if (!points.length) return;
+    const sheet = document.createElement("canvas"),
+      brush = sheet.getContext("2d");
+    const x = b.left - 80,
+      y = b.top - 92,
+      width = b.width + 160,
+      height = b.height + 170;
+    const ratio = Math.min(devicePixelRatio, 1.5);
+    sheet.width = Math.ceil(width * ratio);
+    sheet.height = Math.ceil(height * ratio);
+    sheet.className = "formingDust";
+    sheet.ariaHidden = "true";
+    Object.assign(sheet.style, {
+      left: x + "px",
+      top: y + "px",
+      width: width + "px",
+      height: height + "px",
+      zIndex: wave ? 6 : 13,
+    });
+    root.append(sheet);
+    brush.setTransform(ratio, 0, 0, ratio, -x * ratio, -y * ratio);
+    brush.fillStyle = "#fff";
+    const task = { sheet };
+    exits.add(task);
+    const start = performance.now();
+    for (const p of points) {
+      const u = (p.x - b.left) / b.width,
+        v = (p.y - b.top) / b.height;
+      p.size = 0.6 + r() * 0.9;
+      p.delay = (wave ? 0.23 * (1 - u) : 0.16 * v) + r() * 0.11;
+      p.vx = wave ? (r() - 0.5) * 32 : 26 * (u - 0.5) + (r() - 0.5) * 76;
+      p.vy = wave ? 32 + r() * 36 : -(17 + r() * 68);
+      p.curl = wave ? (b.top + b.height * 0.61 - p.y) * 0.64 : 10 * Math.sin(v * 10 + u * 4);
+    }
+    const tick = (now) => {
+      const t = (now - start) / (wave ? 690 : 480);
+      if (t >= 1 || !root.isConnected || reduceMotion() || document.hidden) {
+        sheet.remove();
+        exits.delete(task);
+        return;
+      }
+      brush.clearRect(x, y, width, height);
+      for (const p of points) {
+        const a = Math.max(0, (t - p.delay) / (1 - p.delay)),
+          u = a * a;
+        const side = wave ? Math.sin(Math.PI * a * 2) * 3 * a : p.curl * Math.sin(a * 3);
+        const dy = wave ? p.curl * Math.sin(a * 2.8) + p.vy * u : p.vy * a * (1.5 - 0.5 * a);
+        brush.globalAlpha = p.alpha * (1 - a) * (1 - a);
+        brush.fillRect(p.x + p.vx * u + side, p.y + dy, p.size, p.size);
+      }
+      task.id = requestAnimationFrame(tick);
+    };
+    tick(start);
   }
   function form(node, from = null, mode = "local", omitNotes = false, origin = null) {
     if (!node) return;
@@ -209,7 +308,7 @@ window.dawDust = function (root) {
     const task = { canvas: c, raf: 0 },
       start = performance.now();
     transitions.set(node, task);
-    if (node.matches(".pop,.chooser,.studioTip")) {
+    if (node.matches(".studioTip")) {
       const css = getComputedStyle(node);
       const backing = (task.backing = document.createElement("div"));
       backing.className = "formingDust";
@@ -236,12 +335,70 @@ window.dawDust = function (root) {
           Math.max(Math.abs(b.top - y), Math.abs(b.bottom - y)),
         ),
       );
-      const ms = kind === "menu" ? 480 : panel ? 650 : 414;
+      const menu = kind === "menu",
+        charge = kind === "charge";
+      if (menu) menuGrains(points, b);
+      if (menu || charge) task.live = points;
+      const ms = menu ? 575 : panel ? 930 : charge ? 660 : 518;
       const clamp = (t) => Math.min(1, Math.max(0, t));
       const smooth = (t) => t * t * (3 - 2 * t);
       const dials =
         kind === "synth" ? Array.from(node.querySelectorAll(".dial"), (a) => a.getBoundingClientRect()) : [];
       const beatWidth = Math.max(16, b.width / 16);
+      // Lift a moving edge out of the previous panel. Lanes slide along
+      // pitch, pads hop in clusters, scopes curl and faders drain down.
+      const old = from?.image;
+      if (old) {
+        for (const p of from) {
+          const u = (p.x - old.ox) / old.w,
+            v = (p.y - old.oy) / old.h;
+          const d = Math.hypot(p.x - x, p.y - y) / distance;
+          p.start = 0.025 + 0.22 * d + 0.04 * r();
+          p.span = 0.19 + 0.21 * r();
+          p.arc = 0;
+          p.dx = (r() - 0.5) * 50;
+          p.dy = -15 - r() * 50;
+          if (from.kind === "piano") {
+            p.dx += (u - 0.5) * 42 - 50 - 31 * Math.sin(Math.floor(v * 17) * 2.4);
+            p.dy *= 0.23;
+            p.arc = 8 * Math.sin(8 * u + v * 4);
+          } else if (from.kind === "drums") {
+            p.dy = 12 + r() * 15;
+            p.arc = -(10 + 24 * r() + 14 * Math.cos(6 * Math.floor(16 * u)));
+          } else if (from.kind === "synth") {
+            p.arc = 26 * Math.cos(17 * u + v * 6);
+            p.dx += 24 * Math.sin(v * 14);
+          } else if (from.kind === "mixer") {
+            p.dy = 31 + 70 * r();
+            p.dx *= 0.44;
+          }
+        }
+      }
+      function retire(t) {
+        if (!old || t > 0.74) return;
+        if (t < 0.36) {
+          ctx.globalAlpha = 0.92;
+          ctx.drawImage(old.ink, old.ox, old.oy, old.w, old.h);
+          const reach = distance * Math.max(0, (t - 0.016) / 0.22);
+          const erase = ctx.createRadialGradient(x, y, Math.max(0, reach - distance * 0.19), x, y, reach + 1);
+          erase.addColorStop(0, "#000");
+          erase.addColorStop(1, "transparent");
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = erase;
+          ctx.fillRect(left, top, width, height);
+          ctx.globalCompositeOperation = "source-over";
+          ctx.fillStyle = "#fff";
+        }
+        for (const p of from) {
+          const a = (t - p.start) / p.span;
+          if (a < 0 || a >= 1) continue;
+          const k = a * a * (2 - a),
+            lift = Math.sin(Math.PI * a);
+          ctx.globalAlpha = p.alpha * (1 - k) * Math.min(1, 7 * a) * 0.83;
+          ctx.fillRect(p.x + p.dx * k, p.y + p.dy * k + p.arc * lift, 1.18, 1.18);
+        }
+      }
       for (const p of points) {
         const dx = p.x - x,
           dy = p.y - y,
@@ -249,7 +406,7 @@ window.dawDust = function (root) {
           d = dist / distance;
         const range = Math.min(1, dist / 120);
         p.land = 0.31 + 0.505 * d + 0.065 * r();
-        p.launch = 0.12 * r() + d * 0.076;
+        p.launch = 0.12 * r() + d * 0.076 + (old ? 0.095 : 0);
         p.dx = dx;
         p.dy = dy;
         p.u = (r() - 0.5) * 32;
@@ -270,6 +427,8 @@ window.dawDust = function (root) {
             p.rx = p.x - dial.left - dial.width / 2;
             p.ry = p.y - dial.top - dial.height / 2;
           } else p.bend += range * Math.sin(dx * 0.019) * 26;
+        } else if (charge) {
+          p.bend = 28 * Math.sin(dx * 0.058) + p.v;
         } else if (kind === "menu") {
           p.bend += Math.sign(dy) * range * 16;
         }
@@ -281,9 +440,10 @@ window.dawDust = function (root) {
           return;
         }
         ctx.clearRect(left, top, width, height);
-        if (task.backing) task.backing.style.opacity = smooth(clamp(t / 0.25));
+        task.progress = t;
+        retire(t);
         const front = ((t - 0.392) / 0.505) * distance,
-          feather = Math.min(40, 0.105 * distance);
+          feather = Math.min(menu ? 106 : 132, (menu ? 0.195 : 0.165) * distance);
         node.style.maskImage =
           front <= -feather
             ? "linear-gradient(transparent,transparent)"
@@ -312,11 +472,19 @@ window.dawDust = function (root) {
               sin = Math.sin(theta);
             px += cos * p.rx - sin * p.ry;
             py += sin * p.rx + cos * p.ry;
+          } else if (charge) {
+            py += p.bend * curve * Math.sin(q * 5.5 + p.dx * 0.016);
+            px += curve * 9;
           } else if (kind === "menu") {
             px += curve * p.bend;
             py += curve * p.v;
           } else py += curve * p.bend;
           ctx.globalAlpha = p.alpha * (0.025 + 0.975 * u * u) * clamp((p.land + 0.115 - t) / 0.114);
+          if (task.live) {
+            p.lastX = px;
+            p.lastY = py;
+            p.visible = ctx.globalAlpha;
+          }
           ctx.fillRect(px, py, p.size, p.size);
         }
         task.raf = requestAnimationFrame(tick);
@@ -491,6 +659,8 @@ window.dawDust = function (root) {
   }
   return {
     unfold,
+    scatter,
+    clearTrails,
     form,
     finish,
     captureInk,
@@ -500,6 +670,12 @@ window.dawDust = function (root) {
     capture,
     hit,
     stop() {
+      root.removeEventListener("scroll", clearTrails);
+      for (const task of exits) {
+        cancelAnimationFrame(task.id);
+        task.sheet.remove();
+      }
+      exits.clear();
       for (const n of transitions.keys()) finish(n);
       cancelAnimationFrame(id);
       particles.length = 0;

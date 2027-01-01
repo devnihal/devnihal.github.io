@@ -1765,7 +1765,7 @@ body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch,
 /* Preset grains lay down the texture first, then the editor takes over. */
 #studio .score .block[data-arriving],
 #studio .score .stem[data-arriving] {
-  opacity: 0;
+  mask-image: linear-gradient(rgb(0 0 0 / var(--landed, 0)) 0 100%);
   transition: none;
 }
 /* Continuous score. All viewports share the same transform. */
@@ -1943,7 +1943,7 @@ body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch,
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 26;
+  z-index: 4;
   width: 100%;
   height: 100%;
 }
@@ -2217,6 +2217,25 @@ body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch,
 #studio .score .pitch .flat {
   color: #8e8e8e;
 }
+#studio .score .pitch button[data-pitch] span {
+  padding: 1px 3px;
+  border-radius: 2px;
+  transition:
+    color 0.32s,
+    background-color 0.32s,
+    box-shadow 0.35s;
+  pointer-events: none;
+}
+#studio .score .pitch button.lit span {
+  background: #fafafa;
+  color: #101010;
+  box-shadow: 0 0 9px #fff7;
+  transition-duration: 0.045s;
+}
+#studio .module .scope > svg,
+#studio .module .knob {
+  transition: opacity 0.38s ease;
+}
 #studio .score .velocity {
   height: 100%;
 }
@@ -2345,7 +2364,7 @@ body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch,
   background: #ffffff1c;
 }
 #studio .score button.padHit[data-arriving]:before {
-  opacity: 0;
+  opacity: var(--landed, 0);
   transition: none;
 }
 
@@ -2532,6 +2551,10 @@ body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch,
   background: var(--grain);
   opacity: 0.042;
   pointer-events: none;
+}
+#studio .chooser:not(.departing),
+#studio .pop {
+  z-index: 14;
 }
 #studio .chooser,
 #studio .pop {
@@ -2902,7 +2925,7 @@ body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch,
 }
 
 #studio .noteDust {
-  z-index: 16;
+  z-index: 13;
 }
 #studio .score .block.sounding {
   opacity: 1;
