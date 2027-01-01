@@ -971,7 +971,7 @@ body.instant * {
   animation: none !important;
   transition: none !important;
 }
-/* Draw the signature along the pen path of each stroke. */
+/* Keep the silver reflection above the granular signing surface. */
 .brand svg {
   width: 100%;
   height: auto;
@@ -979,7 +979,26 @@ body.instant * {
   margin-top: 4px;
 }
 .brand {
+  position: relative;
   isolation: isolate;
+}
+.brand .sandSign {
+  position: absolute;
+  inset: auto auto auto -7.33945%;
+  width: 114.6789%;
+  height: auto;
+  top: calc(50% + 2px);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.brand.grainInk svg {
+  position: relative;
+}
+.brand.grainInk #autograph {
+  fill-opacity: 0.19;
+}
+.brand.grainInk.signing #autograph {
+  fill-opacity: 0.035;
 }
 .brand .reflection,
 .brand .crownLight {
@@ -1182,3 +1201,11 @@ body.still .brand :is(.reflection, .crownLight) {
 .berryLink i:after{right:.62em;animation-delay:.52s}
 @keyframes berryMote{0%,50%{transform:translate(0,0);opacity:0}67%{opacity:.94}100%{transform:translate(.32em,-.8em);opacity:0}}
 @media (prefers-reduced-motion: reduce){.berryLink i{display:none}}
+.berryLink .seedWave{position:absolute;right:0;bottom:0;top:0;display:flex;justify-content:center;align-items:center;width:1.2em;border:0;pointer-events:none}
+.berryLink .seedWave b{width:1.35px;height:var(--h);margin:0 .55px;opacity:0;background:white;transform:translateX(calc((4 - var(--n)) * 2px)) scaleY(.05);transition:opacity .28s,transform .46s var(--curve)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still) .berryLink:is(:hover,:focus-visible) svg{opacity:.12;transform:rotate(14deg);filter:none}
+ .berryLink svg{transition:opacity .32s}
+ body:not(.still) .berryLink:is(:hover,:focus-visible) b{opacity:1;transform:none;transition-delay:calc(19ms * var(--n));animation:seedMeter .54s calc(.26s + .098s * var(--n)) ease-in-out infinite alternate}
+}
+@keyframes seedMeter{to{scale:1 .31;filter:drop-shadow(0 0 4px #fff)}}

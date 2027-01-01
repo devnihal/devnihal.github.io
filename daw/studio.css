@@ -1,0 +1,3365 @@
+/* Separate visual layer. No changes to the geometry of the portfolio. */
+body.inStudio > :is(.land, .shade, #sky, #field, header, footer, #stage, #touch, #grains) {
+  opacity: var(--oldView, 1) !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+#passage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 90;
+  pointer-events: none;
+}
+#studio {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow: auto;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 69% 4%, #121212 0%, #080808 36%, #030303 78%);
+  font:
+    400 1rem/1.25 Plain,
+    Arial,
+    sans-serif;
+  user-select: none;
+  overscroll-behavior: contain;
+  outline: none;
+  --edge: #ffffff18;
+  --weak: #aaa;
+  --silver: #fafafa;
+  color: #f8f8f8;
+  --space: clamp(24px, 4.2vw, 94px);
+  --side: 56px;
+  --vheight: 40px;
+  --ruler: 29px;
+  --btn: 36px;
+}
+#studio:before,
+#studio:after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#studio:before {
+  z-index: -1;
+  background: var(--grain);
+  opacity: 0.095;
+  filter: invert(1);
+  background-size: 130px;
+}
+#studio:after {
+  z-index: 5;
+  opacity: 0.11;
+  background: var(--grain);
+  background-size: 172px;
+  mix-blend-mode: multiply;
+}
+#studio .desk {
+  position: relative;
+  display: grid;
+  grid-template-rows: clamp(62px, 8.4dvh, 94px) clamp(118px, 20dvh, 310px) 58px minmax(316px, 1fr) 64px clamp(
+      88px,
+      13.8dvh,
+      172px
+    );
+  padding: max(0px, env(safe-area-inset-top)) max(var(--space), env(safe-area-inset-right))
+    max(3.8dvh, env(safe-area-inset-bottom)) max(var(--space), env(safe-area-inset-left));
+  margin: auto;
+  height: 100dvh;
+  min-height: 720px;
+  max-width: 1970px;
+  box-sizing: border-box;
+}
+#studio .desk > * {
+  min-width: 0;
+}
+#studio svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+#studio :is(button, select, input) {
+  font-family: inherit;
+  color: inherit;
+  outline-offset: 2px;
+}
+#studio :is(button, select, input):focus-visible {
+  outline: 1px solid #ffffff65;
+}
+#studio :is(button, select, input):disabled {
+  opacity: 0.28;
+}
+#studio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #c1c1c1;
+  min-width: var(--btn);
+  min-height: var(--btn);
+  font-size: 0.94rem;
+  transition:
+    color 0.23s,
+    background-color 0.23s,
+    transform 0.24s,
+    opacity 0.24s,
+    box-shadow 0.22s;
+}
+#studio button:active {
+  scale: 1;
+  transform: scale(0.94);
+}
+#studio button:not(:disabled):hover {
+  color: white;
+}
+#studio
+  :is(
+    .mast,
+    .mast > div,
+    .rail,
+    .tabs,
+    .controls,
+    .controls > div,
+    .strip,
+    .strip > div,
+    .vol,
+    .maker,
+    .songName,
+    .sel,
+    .tempo,
+    .stripButtons
+  ) {
+  display: flex;
+  align-items: center;
+}
+#studio :is(.mast, .rail, .strip) {
+  justify-content: space-between;
+}
+#studio .mast {
+  border-bottom: 1px solid var(--edge);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 15px;
+}
+#studio .tools {
+  gap: clamp(4px, 0.75vw, 18px);
+  justify-self: end;
+}
+#studio #st-exit {
+  justify-self: start;
+  gap: 12px;
+}
+#studio #st-exit svg {
+  width: 22px;
+  height: 22px;
+  transition: rotate 0.32s;
+}
+#studio #st-exit:hover svg {
+  rotate: 90deg;
+}
+#studio #st-export {
+  margin-inline: 6px;
+  color: white;
+}
+#studio .transport {
+  gap: clamp(4px, 0.66vw, 16px);
+}
+#studio :is(#st-stop, #st-play, #st-test) svg {
+  fill: currentColor;
+  stroke-width: 1;
+}
+#studio #st-stop svg {
+  width: 16px;
+  height: 16px;
+}
+#studio #st-play {
+  color: #080808;
+  border-radius: 100%;
+  background: white;
+  width: 42px;
+  height: 42px;
+}
+#studio #st-play:hover {
+  color: black;
+  box-shadow: 0 0 20px #ffffff40;
+}
+#studio #st-rec[aria-pressed="true"] svg {
+  fill: white;
+  filter: drop-shadow(0 0 6px #fff);
+}
+#studio #st-loop[aria-pressed="false"] {
+  color: #777;
+}
+#studio #st-loop[aria-pressed="true"]:after {
+  position: absolute;
+  bottom: 1px;
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: white;
+}
+#studio .tempo {
+  font: 400 0.8rem Mono;
+  color: #aaa;
+  gap: 5px;
+  border-left: 1px solid var(--edge);
+  padding-left: 13px;
+  cursor: text;
+}
+#studio .tempo input {
+  appearance: textfield;
+  width: 3.35ch;
+  height: 30px;
+  text-align: right;
+  padding: 0;
+  background: none;
+  color: white;
+  border: 0;
+  font: 400 1rem Mono;
+}
+#studio input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+#studio #st-time {
+  font: 0.91rem Mono;
+  color: #cacaca;
+  width: 5.7ch;
+  text-align: right;
+}
+#studio .banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+#studio .identity {
+  position: relative;
+  pointer-events: none;
+  margin-top: 5px;
+}
+#studio .ribbon {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 72%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.99;
+}
+#studio .maker {
+  gap: 9px;
+  letter-spacing: 0.17em;
+  font: 0.8rem Mono;
+  text-transform: uppercase;
+  color: #cbcbcb;
+}
+#studio .maker svg {
+  width: 24px;
+  height: 26px;
+  rotate: 14deg;
+  stroke: none;
+}
+#studio .songName {
+  pointer-events: auto;
+  position: relative;
+  gap: 15px;
+  width: fit-content;
+  cursor: pointer;
+  margin-top: 3px;
+  padding-right: 4px;
+}
+#studio #st-title {
+  font:
+    italic 400 clamp(3.5rem, min(6.1vw, 10dvh), 8rem) / 1.13 Silk,
+    Georgia,
+    serif;
+  letter-spacing: -0.043em;
+  padding: 0 0.12em 0 0.04em;
+  margin-inline: -0.05em;
+  color: transparent;
+  background: var(--grain);
+  background-size: 145px;
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+#studio .songName svg {
+  margin: 10px 0 0 -6px;
+  transition: translate 0.22s;
+}
+#studio .songName:hover svg {
+  translate: 0 3px;
+}
+#studio .hint {
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    translate 0.25s;
+  translate: 0 6px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 0.88rem;
+  text-shadow: 1px 1px 3px #000;
+  pointer-events: none;
+}
+#studio .hint.up {
+  opacity: 1;
+  translate: 0;
+}
+#studio .rail {
+  border-bottom: 1px solid #ffffff40;
+}
+#studio .tabs {
+  gap: clamp(16px, 2.2vw, 48px);
+  height: 100%;
+}
+#studio .tabs button {
+  gap: 9px;
+  height: 100%;
+  color: #aaa;
+  font-size: 1rem;
+}
+#studio .tabs button[aria-pressed="true"] {
+  color: white;
+}
+#studio .tabs button:after {
+  position: absolute;
+  content: "";
+  height: 2px;
+  background: var(--grain);
+  bottom: -1px;
+  inset-inline: 0;
+  transform: scaleX(0);
+  transition: transform 0.32s var(--curve);
+}
+#studio .tabs button[aria-pressed="true"]:after {
+  transform: scaleX(1);
+}
+#studio .tabs svg {
+  width: 18px;
+  height: 18px;
+}
+#studio .controls {
+  gap: clamp(10px, 1.4vw, 28px);
+  font-size: 0.92rem;
+}
+#studio .controls button {
+  min-width: 32px;
+}
+#studio .editmode {
+  gap: 4px;
+}
+#studio .editmode button[aria-pressed="true"],
+#studio .stripButtons button[aria-pressed="true"] {
+  background: #eee;
+  color: #101010;
+  border-radius: 5px;
+}
+#studio .editmode button {
+  min-height: 30px;
+  color: #aaa;
+}
+#studio .editmode svg {
+  width: 17px;
+  height: 17px;
+}
+#studio .sel {
+  position: relative;
+  cursor: pointer;
+}
+#studio .sel svg {
+  position: absolute;
+  right: 0;
+  width: 16px;
+  pointer-events: none;
+  color: #bcbcbc;
+}
+#studio .pages {
+  gap: 1px;
+}
+#studio #st-page {
+  font: 0.84rem Mono;
+}
+#studio .editor {
+  position: relative;
+  min-height: 0;
+  border-bottom: 1px solid var(--edge);
+}
+#studio .roll {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--side) 1fr 32px;
+  grid-template-rows: var(--ruler) 1fr var(--vheight);
+  --row: 5.88235294%;
+}
+#studio .ruler {
+  grid-area: 1/2;
+  display: flex;
+  font: 0.75rem Mono;
+  align-items: center;
+  color: #9d9d9d;
+  cursor: crosshair;
+}
+#studio .ruler span {
+  flex: 1;
+  padding-left: 5px;
+}
+#studio .ruler .downbeat {
+  color: white;
+}
+#studio .grid,
+#studio .pitch {
+  display: grid;
+  grid-template-rows: repeat(17, minmax(0, 1fr));
+  min-height: 0;
+  touch-action: none;
+}
+#studio .pitch {
+  grid-area: 2/1;
+}
+#studio .pitch button {
+  font: 400 0.75rem Mono;
+  min-height: 0;
+  min-width: 0;
+  line-height: 1;
+  justify-content: flex-end;
+  padding-right: 11px;
+  color: #cbcbcb;
+  background: #ffffff12;
+  border-bottom: 1px solid #090909;
+  border-right: 1px solid #333;
+}
+#studio .pitch .flat {
+  background: #080808;
+}
+#studio .pitch button:hover {
+  background: #636363;
+}
+#studio .grid {
+  grid-area: 2/2;
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  border-right: 1px solid var(--edge);
+  background-color: #090909;
+  background-image:
+    linear-gradient(90deg, #ffffff17 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff14 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff25 1px, transparent 1px);
+  background-size:
+    var(--unit) 100%,
+    calc(4 * var(--unit)) 100%,
+    calc(16 * var(--unit)) 100%;
+}
+#studio .toneRow {
+  background: #ffffff08;
+  box-shadow: inset 0 1px #ffffff0c;
+  pointer-events: none;
+}
+#studio .toneRow.minor {
+  background: transparent;
+}
+#studio .block {
+  position: absolute;
+  min-width: 4px;
+  height: calc(var(--row) - 2px);
+  margin: 1px 0 0 1px;
+  background: #eee var(--grain) center/97px;
+  opacity: var(--energy);
+  box-shadow: 0 0 10px #ffffff1f;
+  border-radius: 2px;
+  cursor: grab;
+  transition:
+    box-shadow 0.17s,
+    opacity 0.17s;
+}
+#studio .block i {
+  width: min(35%, 12px);
+  position: absolute;
+  inset: 0 0 0 auto;
+  cursor: ew-resize;
+}
+#studio .block i:after {
+  content: "";
+  position: absolute;
+  inset: 23% 3px 23% auto;
+  width: 1px;
+  background: #0007;
+}
+#studio .block.selected,
+#studio .block:hover {
+  opacity: 1;
+  box-shadow:
+    0 0 11px #fff8,
+    inset 0 0 0 2px #999;
+}
+#studio .erase .block,
+#studio .erase .grid,
+#studio .erase .block i {
+  cursor: not-allowed;
+}
+#studio .shift {
+  grid-area: 2/3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#studio .shift button {
+  min-width: 0;
+}
+#studio .velocity {
+  position: relative;
+  grid-area: 3/2;
+  overflow: hidden;
+  cursor: ns-resize;
+  touch-action: none;
+  border-top: 1px solid var(--edge);
+  background: #08080866;
+}
+#studio .stem {
+  position: absolute;
+  height: 100%;
+  bottom: 0;
+  width: 12px;
+  cursor: ns-resize;
+}
+#studio .stem:before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  left: 2px;
+  height: var(--vel);
+  background: #8f8f8f;
+}
+#studio .stem:after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--vel) - 5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  left: 0.5px;
+  background: white;
+}
+#studio .stem.selected:before,
+#studio .stem:hover:before {
+  background: white;
+}
+#studio .velname {
+  font: 0.75rem Mono;
+  color: #b3b3b3;
+  text-align: center;
+  align-self: center;
+}
+#studio .playline {
+  position: relative;
+  grid-area: 1/2/4/3;
+  width: 1px;
+  top: 2px;
+  bottom: 0;
+  background: linear-gradient(#fff, #fffc 75%, #fff2);
+  box-shadow: 0 0 14px #fff7;
+  pointer-events: none;
+  z-index: 1;
+}
+#studio .playline:before {
+  position: absolute;
+  top: 0;
+  left: -4px;
+  content: "";
+  width: 9px;
+  height: 8px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: #fff;
+}
+#studio .strip {
+  position: relative;
+  font-size: 0.95rem;
+}
+#studio .strip > div {
+  gap: 10px;
+}
+#studio .octaves {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 0.87rem Mono;
+}
+#studio .octaves svg {
+  width: 17px;
+}
+#studio .vol {
+  gap: 12px;
+}
+#studio .vol output {
+  min-width: 3ch;
+  font: 0.82rem Mono;
+}
+#studio .vol input {
+  width: clamp(85px, 9vw, 170px);
+}
+#studio input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  height: 26px;
+  background: linear-gradient(to right, #e4e4e4 var(--value), #434343 var(--value)) center/100% 2px no-repeat;
+  touch-action: none;
+  margin: 0;
+  border: none;
+}
+#studio input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 9px #fff4;
+}
+#studio input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  background: white;
+  border-radius: 50%;
+  border: 0;
+}
+#studio .keys {
+  position: relative;
+  min-height: 0;
+  touch-action: none;
+}
+#studio .keys button {
+  position: absolute;
+  top: 0;
+  color: #222;
+  min-height: 0;
+  min-width: 0;
+  touch-action: none;
+  display: flex;
+  align-items: flex-end;
+  font: 0.74rem Mono;
+  transition:
+    transform 85ms,
+    filter 0.18s,
+    box-shadow 220ms;
+  overflow: hidden;
+}
+#studio .keys span {
+  pointer-events: none;
+  margin-bottom: 10px;
+  opacity: 0.72;
+}
+#studio .ivory {
+  height: 100%;
+  left: calc(var(--x) * 100% / var(--white));
+  width: calc(100% / var(--white) - 2px);
+  background: linear-gradient(#a3a3a3, #e1e1e1 35%, #f9f9f9 96%, #949494 97%);
+  border-radius: 3px 3px 5px 5px;
+  box-shadow: inset 0 1px 8px #0002;
+}
+#studio .ivory:after,
+#studio .sharp:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain) center/99px;
+  mix-blend-mode: multiply;
+  opacity: 0.53;
+  pointer-events: none;
+}
+#studio .keys .sharp {
+  left: calc((var(--x) - 0.31) * 100% / var(--white));
+  width: calc(60% / var(--white));
+  height: 62%;
+  z-index: 1;
+  color: #d4d4d4;
+  background: linear-gradient(95deg, #060606, #252525 28%, #080808);
+  border-radius: 0 0 4px 4px;
+  box-shadow:
+    inset 0 -5px #383838,
+    0 4px 7px #0007;
+}
+#studio .keys button:hover {
+  color: inherit;
+  filter: brightness(0.9);
+}
+#studio .keys button.struck {
+  filter: brightness(0.65);
+  transform: perspective(400px) rotateX(-9deg) translateY(3px);
+  box-shadow:
+    0 0 22px #fff6,
+    inset 0 -4px #fff;
+}
+#studio .keys button.struck:before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: #000;
+  border-radius: 100%;
+  position: absolute;
+  bottom: 4px;
+}
+#studio .keys button.sharp.struck {
+  background: #999;
+  filter: brightness(1.2);
+}
+#studio .pop {
+  position: absolute;
+  top: calc(clamp(62px, 8.4dvh, 94px) + env(safe-area-inset-top));
+  right: var(--space);
+  background: #0a0a0a;
+  border: 1px solid #ffffff13;
+  border-radius: 10px;
+  z-index: 8;
+  box-shadow: 0 14px 35px #000b;
+  padding: 8px;
+  max-width: min(375px, 91vw);
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  animation: none;
+}
+#studio .pop button {
+  display: flex;
+  justify-content: flex-start;
+  padding: 7px 13px;
+  width: 100%;
+  color: #fff;
+  gap: 10px;
+}
+#studio .pop button:hover {
+  background: #fff1;
+}
+#studio .guide {
+  padding: 10px;
+}
+#studio .guide h3 {
+  font: 2rem Silk;
+}
+#studio .guide p {
+  font: 1rem/1.48 Plain;
+  color: #d0d0d0;
+  margin: 10px 0;
+}
+#studio .guide #st-dismiss {
+  float: right;
+  padding: 0;
+  width: 32px;
+}
+@keyframes stIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+#studio .drumGrid {
+  display: grid;
+  position: absolute;
+  inset: 13px 0 18px;
+  grid-template-columns: clamp(90px, 10vw, 160px) repeat(16, 1fr);
+  grid-template-rows: 45px repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 0.53vw, 11px);
+  align-items: stretch;
+}
+#studio .drumGrid button {
+  min-width: 0;
+  min-height: 0;
+}
+#studio .drumGrid button[id] {
+  justify-content: flex-start;
+}
+#studio .drumGrid small {
+  font: 0.84rem Mono;
+  text-align: center;
+  align-self: center;
+  color: #aaa;
+}
+#studio button[data-step] {
+  background: #181818;
+  box-shadow: inset 0 0 0 1px #ffffff0d;
+  border-radius: 4px;
+  touch-action: none;
+}
+#studio :is([data-step="0"], [data-step="4"], [data-step="8"], [data-step="12"]) {
+  background: #2b2b2b;
+}
+#studio button[data-step]:hover {
+  box-shadow: inset 0 0 0 1px #ffffff8f;
+}
+#studio button[data-step][aria-pressed="true"] {
+  background: white var(--grain) center/98px;
+}
+#studio .ghost {
+  opacity: 0.67;
+}
+#studio button.current {
+  box-shadow:
+    inset 0 -3px #fff,
+    0 4px 13px #fff3;
+}
+#studio .swing {
+  font: 0.78rem Mono;
+  align-self: center;
+  display: grid;
+  margin-right: 8px;
+}
+#studio .swing input {
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+}
+#studio .synthGrid {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 42% 1fr;
+  gap: 5vw;
+  height: 100%;
+  padding: 18px 4vw;
+}
+#studio .envelope {
+  display: grid;
+  gap: 2dvh;
+}
+#studio .envDisplay {
+  position: relative;
+}
+#studio .envDisplay span {
+  font: 0.78rem Mono;
+  color: #aaa;
+}
+#studio .envDisplay svg {
+  width: 100%;
+  height: min(8dvh, 94px);
+  margin-top: 6px;
+  background:
+    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 20%),
+    repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px 10%);
+}
+#studio .envDisplay path {
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+  stroke: white;
+  filter: drop-shadow(0 0 4px #fff6);
+}
+#studio .bank {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1vw;
+}
+#studio .filterbank {
+  grid-template-columns: repeat(3, 1fr);
+  row-gap: clamp(10px, 3dvh, 44px);
+  border-left: 1px solid var(--edge);
+  padding-left: 3.2vw;
+}
+#studio .knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.88rem;
+  gap: 3px;
+}
+#studio .knob output,
+#studio .channel output {
+  font: 0.78rem Mono;
+  color: #b4b4b4;
+}
+#studio .dial {
+  position: relative;
+  width: clamp(54px, min(6vw, 10dvh), 125px);
+  aspect-ratio: 1;
+  margin-bottom: 2px;
+  touch-action: none;
+}
+#studio .dial:before,
+#studio .dial:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: 50%;
+  background: conic-gradient(from 223deg, #fff var(--angle), #494949 var(--angle) 274deg, transparent 274deg);
+  mask: radial-gradient(closest-side, transparent 90%, black 92%);
+}
+#studio .dial:after {
+  background: repeating-conic-gradient(from 223deg, #bbb 0deg 1.5deg, transparent 1.5deg 9.1deg);
+  mask: radial-gradient(closest-side, transparent 79%, black 80% 85%, transparent 86%);
+}
+#studio .handle {
+  position: absolute;
+  inset: 14%;
+  border-radius: 100%;
+  background: radial-gradient(at 32% 7%, #565656, #191919 54%, #101010 80%);
+  box-shadow:
+    0 4px 7px #000,
+    inset 0 1px 1px #ffffff6e,
+    inset 0 -2px 3px #ffffff19;
+}
+#studio .handle:before {
+  position: absolute;
+  content: "";
+  width: 2px;
+  left: calc(50% - 1px);
+  height: 28%;
+  top: 4%;
+  background: white;
+  transform-origin: center 164.2857%;
+  transform: rotate(calc(var(--angle) - 137deg));
+  box-shadow: 0 0 6px #fffa;
+}
+#studio .dial input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ns-resize;
+  opacity: 0;
+  touch-action: none;
+  z-index: 2;
+}
+#studio .dial:has(input:focus-visible) {
+  outline: 1px solid #ffffff5e;
+  outline-offset: 2px;
+  border-radius: 100%;
+}
+#studio .mixer {
+  display: grid;
+  height: 100%;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: auto;
+}
+#studio .channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 6px;
+  border-left: 1px solid var(--edge);
+}
+#studio .channel:last-child {
+  border-right: 1px solid var(--edge);
+}
+#studio .stripButtons {
+  gap: 4px;
+}
+#studio .stripButtons button {
+  min-height: 25px;
+  min-width: 29px;
+  font: 0.82rem Mono;
+}
+#studio .fader {
+  display: flex;
+  position: relative;
+  flex: 1;
+  min-height: 70px;
+  gap: 12px;
+}
+#studio .fader input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 100%;
+  width: 24px;
+  background: linear-gradient(0deg, #ccc var(--value), #555 var(--value)) center/2px 100% no-repeat;
+}
+#studio .fader input::-webkit-slider-thumb {
+  border-radius: 3px;
+  width: 22px;
+  height: 13px;
+  background: linear-gradient(#aaa, #ddd 48%, #111 49% 55%, #ccc 56%, #888);
+}
+#studio .meter {
+  width: 5px;
+  background: #212121;
+  align-self: stretch;
+  position: relative;
+  mask: repeating-linear-gradient(0deg, black 0 3px, transparent 3px 5px);
+}
+#studio .meter i {
+  width: 100%;
+  position: absolute;
+  bottom: 0;
+  transition: height 0.07s linear;
+  background: white;
+}
+#studio .pan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 0.75rem Mono;
+  color: #aaa;
+}
+#studio .pan input {
+  width: 7vw;
+  background: linear-gradient(#555, #555) center/100% 2px no-repeat;
+}
+@media (max-height: 785px) and (min-width: 741px) {
+  #studio .desk {
+    min-height: 608px;
+    grid-template-rows: 58px clamp(94px, 16dvh, 124px) 51px minmax(252px, 1fr) 51px clamp(
+        72px,
+        12.8dvh,
+        105px
+      );
+    padding-bottom: 2.5dvh;
+  }
+  #studio {
+    --vheight: 32px;
+    --ruler: 24px;
+  }
+  #studio .channel {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  #studio .synthGrid {
+    padding-block: 6px;
+  }
+  #studio .filterbank {
+    row-gap: 8px;
+  }
+  #studio .dial {
+    width: min(6vw, 8dvh);
+  }
+  #studio .drumGrid {
+    inset-block: 6px 12px;
+    grid-template-rows: 40px repeat(6, 1fr);
+  }
+}
+@media (max-width: 1040px) {
+  #studio {
+    --btn: 32px;
+    --space: 3vw;
+    --side: 45px;
+  }
+  #studio .mast {
+    gap: 6px;
+  }
+  #studio .tools,
+  #studio .transport {
+    gap: 4px;
+  }
+  #studio #st-export {
+    margin-inline: 0;
+  }
+  #studio #st-export span {
+    display: none;
+  }
+  #studio .tabs button {
+    font-size: 0.9rem;
+    gap: 5px;
+  }
+  #studio .tabs {
+    gap: 16px;
+  }
+  #studio .controls {
+    gap: 8px;
+  }
+  #studio .synthGrid {
+    padding-inline: 0;
+    gap: 2vw;
+    grid-template-columns: 48% 1fr;
+  }
+  #studio .filterbank {
+    padding-left: 1.5vw;
+  }
+  #studio .ribbon {
+    width: 66%;
+  }
+}
+@media (max-width: 925px) and (min-width: 741px) {
+  #studio .tabs svg {
+    display: none;
+  }
+  #studio .tabs {
+    gap: 10px;
+  }
+  #studio .controls {
+    gap: 6px;
+  }
+  #studio .tabs button {
+    font-size: 0.875rem;
+  }
+  #studio .synthGrid {
+    font-size: 0.875rem;
+  }
+  #studio .knob {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 740px) {
+  #studio {
+    --space: 4vw;
+    --side: 32px;
+    --vheight: 33px;
+    --ruler: 25px;
+    --btn: 34px;
+  }
+  #studio .desk {
+    min-height: calc(668px + env(safe-area-inset-bottom) + env(safe-area-inset-top));
+    grid-template-rows: 55px clamp(87px, 13.5dvh, 140px) 143px minmax(278px, 1fr) 53px clamp(
+        84px,
+        12dvh,
+        129px
+      );
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  #studio .mast {
+    display: flex;
+  }
+  #studio .mast .transport {
+    position: absolute;
+    top: calc(55px + clamp(87px, 13.5dvh, 140px) + env(safe-area-inset-top));
+    width: calc(100% - 2 * var(--space));
+    height: 49px;
+    gap: 0;
+    justify-content: space-between;
+    border-block: 1px solid var(--edge);
+  }
+  #studio .banner {
+    align-self: stretch;
+  }
+  #studio .maker {
+    font-size: 0.75rem;
+    gap: 6px;
+  }
+  #studio .maker svg {
+    width: 17px;
+    height: 21px;
+  }
+  #studio #st-title {
+    font-size: clamp(2.5rem, 10vw, 3.4rem);
+  }
+  #studio .songName {
+    gap: 9px;
+  }
+  #studio .songName svg {
+    width: 15px;
+    height: 15px;
+  }
+  #studio .ribbon {
+    width: 54%;
+    height: 93%;
+    right: -0.5vw;
+    top: 2%;
+  }
+  #studio .identity {
+    margin-top: 0;
+  }
+  #studio .rail {
+    display: grid;
+    grid-template-rows: 48px 46px;
+    grid-template-columns: 100%;
+    padding-top: 49px;
+  }
+  #studio .tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+    border-bottom: 1px solid var(--edge);
+  }
+  #studio .tabs svg {
+    width: 16px;
+    height: 16px;
+  }
+  #studio .tabs button {
+    gap: 5px;
+    font-size: 0.88rem;
+  }
+  #studio .controls {
+    gap: 4px;
+    justify-content: space-between;
+    font-size: 0.875rem;
+  }
+  #studio .pages {
+    gap: 0;
+  }
+  #studio .controls button {
+    min-width: 30px;
+  }
+  #studio .editmode {
+    gap: 2px;
+  }
+  #studio .editmode svg {
+    width: 16px;
+  }
+  #studio .sel svg {
+    width: 14px;
+  }
+  #studio .roll {
+    grid-template-columns: var(--side) 1fr 22px;
+  }
+  #studio .pitch button {
+    padding-inline: 0 6px;
+  }
+  #studio .shift button {
+    padding-left: 5px;
+  }
+  #studio .shift svg {
+    width: 16px;
+  }
+  #studio .strip {
+    font-size: 0.875rem;
+  }
+  #studio .soundname > svg,
+  #studio .vol output {
+    display: none;
+  }
+  #studio .strip > div {
+    gap: 2px;
+  }
+  #studio .vol {
+    gap: 7px;
+  }
+  #studio .vol input {
+    width: 15vw;
+  }
+  #studio #st-play {
+    width: 36px;
+    height: 36px;
+  }
+  #studio .hint {
+    font-size: 0.75rem;
+    bottom: 4px;
+    text-align: right;
+    background: #050505;
+    padding: 3px 6px;
+  }
+  #studio .pop {
+    top: calc(54px + env(safe-area-inset-top));
+  }
+  #studio .synthGrid {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 8px;
+    align-items: stretch;
+    padding: 7px 0;
+    overflow: auto;
+  }
+  #studio .envelope {
+    gap: 5px;
+  }
+  #studio .envDisplay {
+    display: none;
+  }
+  #studio .knob {
+    gap: 2px;
+    font-size: 0.8rem;
+  }
+  #studio .knob output {
+    font-size: 0.75rem;
+  }
+  #studio .dial {
+    width: min(15vw, 7dvh, 68px);
+    min-width: 39px;
+  }
+  #studio .filterbank {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 6px;
+    border: 0;
+    padding: 0;
+  }
+  #studio .filterbank .knob {
+    display: grid;
+    grid-template-rows: auto auto;
+    text-align: left;
+    grid-template-columns: min-content auto;
+    justify-content: center;
+    column-gap: 5px;
+  }
+  #studio .filterbank .dial {
+    grid-row: 1/3;
+    width: min(11vw, 6.5dvh, 60px);
+  }
+  #studio .filterbank span {
+    align-self: end;
+  }
+  #studio .filterbank output {
+    align-self: start;
+  }
+  #studio .mixer {
+    grid-template-columns: repeat(7, minmax(76px, 1fr));
+    scroll-snap-type: x proximity;
+  }
+  #studio .channel {
+    font-size: 0.875rem;
+    scroll-snap-align: start;
+  }
+  #studio .pan input {
+    width: 50px;
+  }
+  #studio .drumGrid {
+    gap: 3px;
+    grid-template-columns: 53px repeat(16, 1fr);
+    inset: 4px 0 10px;
+  }
+  #studio .drumGrid button[id] {
+    font-size: 0.8125rem;
+  }
+  #studio button[data-step] {
+    border-radius: 2px;
+  }
+  #studio .swing {
+    margin: 0;
+    font-size: 0.75rem;
+  }
+  #studio .swing label {
+    display: flex;
+    flex-direction: column;
+  }
+  #studio .swing input {
+    height: 14px;
+  }
+}
+@media (max-width: 390px) {
+  #studio .tabs svg {
+    display: none;
+  }
+  #studio .tools {
+    gap: 0;
+  }
+  #studio #st-exit {
+    gap: 5px;
+    font-size: 0.875rem;
+  }
+  #studio .editmode button {
+    min-width: 25px;
+  }
+  #studio .controls {
+    gap: 1px;
+  }
+  #studio .controls button {
+    min-width: 27px;
+  }
+  #studio #st-repeat {
+    display: none;
+  }
+  #studio .filterbank .knob {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    align-items: center;
+  }
+  #studio .filterbank span,
+  #studio .filterbank output {
+    align-self: center;
+    font-size: 0.75rem;
+  }
+  #studio .dial {
+    width: 39px;
+  }
+  #studio .strip .octaves {
+    left: 55%;
+  }
+  #studio .octaves button {
+    min-width: 27px;
+  }
+  #studio .synthGrid {
+    gap: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #studio .desk {
+    min-height: 570px;
+    grid-template-rows: 52px 76px 44px minmax(258px, 1fr) 48px 76px;
+  }
+  #studio .mast .transport {
+    position: static;
+    width: auto;
+    height: auto;
+    border: none;
+  }
+  #studio .rail {
+    display: flex;
+    padding: 0;
+  }
+  #studio .tabs {
+    width: auto;
+    gap: 10px;
+  }
+  #studio .tabs svg,
+  #studio #st-time,
+  #studio #st-exit span {
+    display: none;
+  }
+  #studio .dial {
+    width: 46px;
+  }
+  #studio #st-title {
+    font-size: 3rem;
+  }
+  #studio .tools {
+    gap: 0;
+  }
+  #studio {
+    --btn: 29px;
+  }
+  #studio .tabs button {
+    font-size: 0.82rem;
+  }
+  #studio .controls {
+    gap: 4px;
+  }
+  #studio .channel {
+    gap: 4px;
+    padding-block: 6px;
+  }
+}
+@media (orientation: landscape) and (max-width: 739px) and (max-height: 540px) {
+  #studio .desk {
+    grid-template-rows: 52px 76px 86px minmax(258px, 1fr) 48px 76px;
+    min-height: 616px;
+  }
+  #studio .rail {
+    display: grid;
+    grid-template-rows: 42px 44px;
+  }
+  #studio .tabs {
+    width: 100%;
+  }
+  #studio .synthGrid {
+    padding-block: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #studio * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+#studio .velname {
+  grid-area: 3/1;
+}
+#studio .mixer {
+  grid-template-rows: minmax(0, 1fr);
+}
+#studio .channel {
+  min-height: 0;
+}
+#studio .fader {
+  width: 44px;
+}
+#studio .fader input {
+  position: absolute;
+  inset: 0 0 0 auto;
+}
+#studio .meter {
+  margin-left: 5px;
+}
+#studio button.ivory:hover {
+  color: #111;
+}
+#studio .fader input:focus {
+  outline-offset: 1px;
+}
+@media (max-width: 390px) {
+  #studio #st-repeat {
+    display: inline-flex;
+  }
+  #studio #st-beat {
+    max-width: 81px;
+  }
+}
+#studio .desk .mast {
+  display: grid;
+}
+#studio .strip {
+  display: grid;
+  grid-template-columns: 1fr auto auto 1fr;
+  gap: 22px;
+}
+#studio .strip .octaves {
+  position: static;
+  transform: none;
+}
+#studio .vol {
+  justify-self: end;
+}
+#studio .keypan {
+  height: 34px;
+  width: clamp(148px, 15vw, 257px);
+  display: flex;
+  align-items: center;
+}
+#studio #st-panKeys {
+  width: 100%;
+  height: 23px;
+  cursor: ew-resize;
+  border-block: 1px solid #777;
+  background:
+    repeating-linear-gradient(
+      to right,
+      transparent 0 calc(100% / 52 - 1px),
+      #070707 calc(100% / 52 - 1px) calc(100% / 52)
+    ),
+    repeating-linear-gradient(
+        to right,
+        #626262 0 9%,
+        #171717 9% 16%,
+        #626262 16% 24%,
+        #171717 24% 31%,
+        #626262 31% 50%,
+        #171717 50% 57%,
+        #626262 57% 64%,
+        #171717 64% 71%,
+        #626262 71% 79%,
+        #171717 79% 86%,
+        #626262 86% 100%
+      )
+      left top/13.46% 61% repeat-x,
+    #626262;
+}
+#studio #st-panKeys::-webkit-slider-thumb {
+  width: var(--span);
+  height: 26px;
+  border-radius: 2px;
+  border: 1px solid #ffffff42;
+  background: #ffffff5e;
+}
+#studio #st-panKeys::-moz-range-thumb {
+  width: var(--span);
+  height: 26px;
+  border-radius: 2px;
+  border: 1px solid #ffffff42;
+  background: #ffffff5e;
+}
+#studio .controls #st-glide[aria-pressed="true"] {
+  box-shadow: inset 0 -1px #fff;
+  color: white;
+}
+@media (max-width: 740px) {
+  #studio .desk .mast {
+    display: flex;
+  }
+  #studio .desk .rail {
+    display: grid;
+  }
+  #studio .strip {
+    grid-template-columns: auto auto 1fr auto;
+    gap: 7px;
+  }
+  #studio .keypan {
+    width: 100%;
+    min-width: 55px;
+  }
+  #studio .strip .vol {
+    gap: 3px;
+  }
+  #studio .strip .vol input {
+    width: 12vw;
+  }
+  #studio .strip .octaves button {
+    min-width: 25px;
+  }
+  #studio .keypan input[type="range"] {
+    max-width: 100%;
+  }
+}
+@media (max-width: 390px) {
+  #studio .strip .vol svg {
+    display: none;
+  }
+  #studio .strip {
+    gap: 5px;
+  }
+  #studio .strip .octaves button {
+    min-width: 22px;
+  }
+  #studio .controls #st-reset span {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (min-width: 740px) and (max-height: 540px) {
+  #studio .desk .rail {
+    display: flex;
+  }
+}
+#studio .sel {
+  padding: 0 21px 0 0;
+  color: #dfdfdf;
+  font-size: inherit;
+  min-width: 0;
+  white-space: nowrap;
+}
+#studio .sel[aria-expanded="true"] {
+  color: white;
+}
+#studio :is(.sel, .songName) svg {
+  transition: transform 0.26s var(--curve);
+}
+#studio :is(.sel, .songName)[aria-expanded="true"] svg {
+  transform: rotate(0.5turn);
+}
+#studio .chooser {
+  position: fixed;
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 12;
+  padding: 6px;
+  border-radius: 11px;
+  border: 1px solid #ffffff12;
+  background: #101010;
+  box-shadow:
+    0 12px 44px #000d,
+    inset 0 1px 0 #ffffff0a;
+}
+#studio .chooser:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  filter: invert(1);
+  opacity: 0.11;
+  pointer-events: none;
+}
+#studio .chooser button {
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 12px;
+  justify-content: flex-start;
+  text-align: left;
+  color: #cfcfcf;
+  gap: 13px;
+  border-radius: 6px;
+  font-size: 0.94rem;
+}
+#studio .chooser .dot {
+  margin-left: auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 100%;
+  opacity: 0;
+  background: white;
+  box-shadow: 0 0 6px #fff9;
+}
+#studio .chooser button[aria-selected="true"] .dot {
+  opacity: 1;
+}
+#studio .chooser button.focus,
+#studio .chooser button:hover {
+  color: white;
+  background: #ffffff13;
+}
+#studio .chooser:has(button:hover) button.focus:not(:hover) {
+  background: transparent;
+}
+#studio .presets button {
+  min-height: 58px;
+}
+#studio .presets span {
+  font: italic 1.7rem Silk;
+}
+#studio .presets small {
+  margin-left: auto;
+  font: 0.75rem Mono;
+  color: #b7b7b7;
+}
+#studio .presets .dot {
+  margin-left: 0;
+}
+#studio .miniWave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+#studio .miniWave i {
+  display: block;
+  width: 1px;
+  background: var(--grain);
+  transform-origin: center;
+  transition: scale 0.22s;
+}
+#studio .presets button:nth-child(2) .miniWave {
+  rotate: 180deg;
+}
+#studio .presets button:hover .miniWave i:nth-child(even) {
+  scale: 1 1.35;
+}
+#studio .sel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#studio button.songName {
+  color: white;
+}
+#studio button.songName:active {
+  transform: scale(0.989);
+}
+#studio .desk .strip {
+  display: grid;
+}
+@media (max-width: 740px) {
+  #studio .sel {
+    padding-right: 16px;
+  }
+  #studio .controls .sel {
+    min-width: 0;
+  }
+  #studio .strip .sel {
+    max-width: 108px;
+  }
+  #studio .strip .keypan {
+    min-width: 0;
+  }
+  #studio .keypan input {
+    min-width: 0;
+  }
+}
+
+#studio .studioTip {
+  position: fixed;
+  z-index: 16;
+  pointer-events: none;
+  padding: 6px 10px;
+  color: #eee;
+  background: #101010;
+  border: 1px solid #ffffff12;
+  box-shadow: 0 6px 16px #0009;
+  border-radius: 6px;
+  font: 0.75rem Mono;
+  opacity: 0;
+  translate: 0 3px;
+  transition:
+    opacity 0.14s,
+    translate 0.2s;
+}
+#studio .studioTip.visible {
+  opacity: 1;
+  translate: 0 0;
+}
+#studio #st-title {
+  white-space: nowrap;
+}
+#studio .ribbon {
+  width: 67%;
+}
+@media (max-width: 740px) {
+  #studio .ribbon {
+    width: 48%;
+  }
+}
+@media (max-width: 430px) {
+  #studio .ribbon {
+    width: 42%;
+  }
+}
+#studio .noteDust {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: none;
+}
+/* Preset grains lay down the texture first, then the editor takes over. */
+#studio .score .block[data-arriving],
+#studio .score .stem[data-arriving] {
+  opacity: 0;
+  transition: none;
+}
+/* Continuous score. All viewports share the same transform. */
+#studio .desk {
+  grid-template-rows: clamp(60px, 8dvh, 90px) clamp(110px, 17.8dvh, 270px) 58px minmax(328px, 1fr) 64px clamp(
+      91px,
+      14dvh,
+      179px
+    );
+}
+#studio .desk .mast {
+  position: relative;
+  border: 0;
+  gap: 6px;
+}
+#studio .mast:after,
+#studio .desk .rail:before {
+  position: absolute;
+  content: "";
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  opacity: 0.18;
+  background: var(--grain);
+  mask-image: linear-gradient(90deg, transparent, #000 13%, #000 80%, transparent);
+}
+#studio .desk .rail {
+  position: relative;
+  border: none;
+}
+#studio #st-exit svg {
+  width: 24px;
+  stroke-width: 1.55;
+  transition:
+    filter 0.2s,
+    translate 0.28s;
+}
+#studio #st-exit:hover svg {
+  rotate: 0deg;
+  filter: drop-shadow(0 0 5px white);
+}
+#studio #st-exit:hover svg {
+  translate: -3px 0;
+}
+@keyframes tracePulse {
+  to {
+    stroke-dashoffset: -56;
+  }
+}
+#studio .transport button:not(#st-play):not([aria-pressed="true"]) {
+  color: #929292;
+}
+#studio .transport button[aria-pressed="true"]:after,
+#studio #st-ghost[aria-pressed="true"]:after {
+  position: absolute;
+  content: "";
+  width: 4px;
+  height: 3px;
+  bottom: 0;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 7px #fffe;
+}
+#studio .transport button[aria-pressed="true"],
+#studio #st-ghost[aria-pressed="true"] {
+  color: white;
+  filter: drop-shadow(0 0 4px #fff5);
+}
+#studio #st-ghost[aria-pressed="false"] {
+  opacity: 0.54;
+}
+#studio .tempo,
+#studio .tempo input {
+  cursor: ns-resize;
+  touch-action: none;
+}
+#studio .desk .editmode {
+  gap: 4px;
+}
+#studio .desk .editmode button {
+  border-radius: 0;
+  min-height: 34px;
+  color: #aaa;
+}
+#studio .desk .editmode button[aria-pressed="true"] {
+  background: radial-gradient(ellipse closest-side, #fff2, transparent);
+  color: #fff;
+}
+#studio .desk .editmode svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.55;
+}
+#studio .editmode {
+  position: relative;
+  --space: 4px;
+}
+#studio .desk .editmode button {
+  width: 32px;
+  padding: 0;
+  border-radius: 0;
+}
+#studio .editmode:after {
+  position: absolute;
+  content: "";
+  height: 2px;
+  bottom: 0;
+  left: 0;
+  width: calc((100% + var(--space)) / 5);
+  pointer-events: none;
+  transform: translate3d(calc(var(--index, 0) * 100%), 0, 0);
+  transition: transform 0.29s cubic-bezier(0.22, 0.8, 0.22, 1);
+  background: var(--grain);
+  mask-image: linear-gradient(90deg, transparent, #000, transparent);
+  box-shadow: 0 0 8px #fff;
+}
+#studio .controls {
+  gap: clamp(5px, 1vw, 21px);
+}
+#studio .desk .strip {
+  grid-template-columns: minmax(280px, 1fr) auto auto 1fr;
+  gap: 15px;
+}
+#studio .soundname {
+  min-width: 0;
+}
+#studio .soundname > svg {
+  display: none;
+}
+#studio .soundname .layerPick {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#studio #st-layer {
+  color: white;
+}
+#studio #st-add {
+  min-width: 24px;
+}
+#studio #st-tone {
+  margin-left: 2px;
+}
+#studio .soundname .sel span {
+  max-width: 142px;
+}
+#studio .desk .tabs button[aria-pressed="true"]:after {
+  bottom: 0;
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
+}
+#studio .chooser {
+  border-color: #ffffff12;
+  background-color: #0c0c0c;
+  border-radius: 8px;
+}
+#studio .chooser.departing {
+  z-index: 11;
+  pointer-events: none;
+}
+#studio .chooser.presets button[data-pos="2"] {
+  font: 1rem Plain;
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+  margin-top: 3px;
+  min-height: 47px;
+}
+#studio .chooser.presets button[data-pos="2"] span {
+  font: 1rem Plain;
+}
+#studio .chooser.presets button[data-pos="2"] .dot {
+  display: none;
+}
+#studio .editDust {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+  width: 100%;
+  height: 100%;
+}
+#studio .formingDust {
+  position: fixed;
+  pointer-events: none;
+  contain: strict;
+}
+#studio .freshVeil {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #040404 6%, #030303f9 35%, #000e 72%, #000d);
+  z-index: 17;
+  animation: veil 0.29s;
+  overflow: auto;
+}
+#studio .freshCard {
+  width: min(446px, 93vw);
+  padding: 24px 18px;
+  position: relative;
+  text-align: center;
+}
+#studio .freshScore {
+  display: block;
+  width: min(248px, 78%);
+  margin: 0 auto 12px;
+}
+#studio .freshCard h3 {
+  font: italic clamp(3.45rem, 8.5vw, 5.1rem) / 1 Silk;
+  background: var(--grain) center/148px;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  background-clip: text;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+#studio .freshCard p {
+  font: 1rem/1.55 Plain;
+  color: #bbb;
+  max-width: 31ch;
+  text-wrap: balance;
+  margin: 17px auto 29px;
+}
+#studio .freshCard > .freshActions {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding-top: 12px;
+  gap: 0;
+}
+#studio .freshActions:before,
+#studio .freshActions:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+#studio .freshActions:before {
+  top: 0;
+  inset-inline: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #fff3, transparent);
+}
+#studio .freshActions:after {
+  bottom: 11px;
+  left: 50%;
+  height: 21px;
+  width: 1px;
+  background: #fff2;
+}
+#studio .freshActions button {
+  position: relative;
+  isolation: isolate;
+  min-height: 46px;
+  padding: 0 3px;
+  color: #bcbcbc;
+  font-size: 1rem;
+  border-radius: 0;
+  background: transparent;
+}
+#studio #st-clear {
+  color: #f4f4f4;
+}
+#studio .freshActions button span {
+  position: relative;
+}
+#studio .freshActions button span:after {
+  position: absolute;
+  content: "";
+  height: 2px;
+  bottom: -7px;
+  left: -3px;
+  right: -3px;
+  background: var(--grain);
+  mask: linear-gradient(90deg, transparent, #fff, transparent);
+  transform: scaleX(0.1);
+  opacity: 0;
+  transition:
+    transform 0.3s,
+    opacity 0.3s;
+}
+#studio .freshActions button:is(:focus-visible, :hover) {
+  color: white;
+  outline: 0;
+  text-shadow: 0 0 16px #fff6;
+}
+#studio .freshActions button:is(:focus-visible, :hover) span:after {
+  transform: scaleX(1);
+  opacity: 0.75;
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+#studio .pop[data-origin="actions"] {
+  top: calc(clamp(60px, 8dvh, 90px) + clamp(110px, 17.8dvh, 270px) + 58px);
+  max-height: 48dvh;
+}
+#studio .editItems button[aria-pressed="true"]:after {
+  content: "✓";
+  margin-left: auto;
+}
+#studio .score {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr) 23px;
+  grid-template-rows: 30px 23px minmax(0, 1fr) 35px;
+}
+#studio .score.beatScore {
+  grid-template-columns: 83px minmax(0, 1fr) 4px;
+  grid-template-rows: 30px 24px minmax(0, 1fr) 37px;
+}
+#studio .score .mini {
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+  background: #ffffff06;
+}
+#studio .score .mini canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.72;
+  pointer-events: none;
+}
+#studio .score .mini i {
+  position: absolute;
+  inset: 0;
+  background: #ffffff24;
+  box-shadow: inset 0 0 0 1px #ffffff30;
+  cursor: grab;
+  transition: background 0.2s;
+}
+#studio .score .mini i:active {
+  cursor: grabbing;
+}
+#studio .mini i:hover {
+  background: #ffffff3d;
+}
+#studio .score .horizontal {
+  grid-area: 1/2;
+  margin: 3px 0;
+}
+#studio .score .vertical {
+  grid-area: 3/3;
+  margin-left: 5px;
+}
+#studio .score .zoomBtns {
+  grid-area: 1/1;
+  display: flex;
+  align-items: center;
+}
+#studio .zoomBtns button {
+  min-height: 26px;
+  min-width: 0;
+  width: 50%;
+}
+#studio .zoomBtns svg {
+  width: 15px;
+}
+#studio .score :is(.rulerClip, .pitchClip, .velClip, .grid, .lineCase) {
+  overflow: hidden;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+}
+#studio .score .rulerClip {
+  grid-area: 2/2;
+}
+#studio .score .pitchClip {
+  grid-area: 3/1;
+}
+#studio .score .velClip {
+  grid-area: 4/2;
+}
+#studio .score .velname {
+  grid-area: 4/1;
+  align-self: center;
+}
+#studio .score .swing {
+  grid-area: 4/1/5/3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 9px;
+}
+#studio .score .swing label {
+  display: inline;
+  white-space: nowrap;
+}
+#studio .score .swing input {
+  max-width: 200px;
+  height: 23px;
+}
+#studio .score .lineCase {
+  grid-area: 2/2/5/3;
+  pointer-events: none;
+  z-index: 3;
+}
+#studio .score.beatScore .lineCase {
+  grid-area: 2/2/4/3;
+}
+#studio .lineCase .playline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(transparent, #fff 9%, #ffffff63);
+  width: 1px;
+  box-shadow: 0 0 9px #fffb;
+  will-change: transform;
+}
+#studio .score .grid {
+  grid-area: 3/2;
+  display: block;
+  background: #090909;
+  touch-action: none;
+  border: 0;
+  contain: strict;
+}
+#studio .score .paper,
+#studio .score .ruler,
+#studio .score .pitch,
+#studio .score .velocity {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  touch-action: none;
+}
+#studio .score .ruler {
+  height: 100%;
+  display: flex;
+}
+#studio .score .pitch {
+  width: 100%;
+  display: grid;
+}
+#studio .score .pitch button {
+  display: flex;
+  font-size: 0.75rem;
+  padding-right: 6px;
+  color: #bfbfbf;
+}
+#studio .score .pitch .flat {
+  color: #8e8e8e;
+}
+#studio .score .velocity {
+  height: 100%;
+}
+#studio .score .velocity .stem {
+  width: 9px;
+}
+#studio .score .velocity .stem::before {
+  background: #aaa;
+}
+#studio .score .velocity .stem.selected::before {
+  background: #fff;
+}
+#studio .loopShade {
+  position: absolute;
+  background: #ffffff26;
+  box-shadow: inset 0 2px #eee;
+  height: 100%;
+  top: 0;
+  pointer-events: none;
+}
+#studio .paper {
+  background-image:
+    linear-gradient(90deg, #ffffff0f 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff1a 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff2b 1px, transparent 1px);
+  background-size:
+    var(--step) 100%,
+    var(--quarter) 100%,
+    var(--bar) 100%;
+}
+#studio .score .toneRow {
+  width: 100%;
+  box-shadow: inset 0 1px #ffffff09;
+}
+#studio .score .block {
+  overflow: hidden;
+  transition: box-shadow 0.14s;
+}
+#studio .score .block.selected {
+  box-shadow:
+    inset 0 -2px #fff8,
+    0 0 9px #fff5;
+  filter: brightness(1.4);
+}
+#studio .score .block.placing {
+  background: var(--grain);
+  opacity: 0.6;
+  box-shadow:
+    0 0 0 1px #fff4,
+    0 0 13px #fff5;
+}
+#studio .score .block.placing:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffffff3d;
+}
+#studio .score .shadowNote {
+  position: absolute;
+  background: #fff2;
+  border-radius: 2px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+#studio .score .selectionBox {
+  position: absolute;
+  pointer-events: none;
+  background: #ffffff14;
+  outline: 1px solid #ffffff45;
+}
+#studio .beatScore .pitch button {
+  background: transparent;
+  font: 0.9rem Plain;
+  justify-content: flex-start;
+  border: none;
+  padding-left: 3px;
+}
+#studio .beatScore .paper {
+  background-image: linear-gradient(90deg, #ffffff20 1px, transparent 1px);
+  background-size: var(--quarter) 100%;
+}
+#studio .score .paper button.padHit {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  transition: none;
+}
+#studio .padHit:before {
+  position: absolute;
+  content: "";
+  inset: 12% 6%;
+  border: 0;
+  background: #ffffff0d;
+  transition:
+    background 0.2s,
+    transform 0.15s;
+}
+#studio .padHit.quarterPad:before {
+  background: #ffffff18;
+}
+#studio button.padHit:after {
+  content: "";
+  inset: 0;
+  position: absolute;
+  background: radial-gradient(ellipse closest-side, #fff3, transparent);
+  opacity: 0;
+  transition: opacity 0.17s;
+}
+#studio .paper .padHit:hover:after,
+#studio .paper .padHit.current:after {
+  opacity: 1;
+}
+#studio .score button.padHit[aria-pressed="true"]:before {
+  background: var(--grain) center/98px;
+}
+#studio .score button.padHit.current[aria-pressed="true"]:before {
+  transform: scale(0.86);
+  filter: brightness(1.5);
+  box-shadow: 0 0 14px #fff5;
+}
+#studio .score button.padHit.current:not([aria-pressed="true"]):before {
+  background: #ffffff1c;
+}
+#studio .score button.padHit[data-arriving]:before {
+  opacity: 0;
+  transition: none;
+}
+
+#studio .keys {
+  overflow: hidden;
+  isolation: isolate;
+  perspective: 630px;
+}
+#studio .keys .keybed {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+#studio .keys button {
+  transform-origin: 50% 0;
+  transition:
+    transform 0.17s cubic-bezier(0.15, 0.67, 0.1, 1),
+    filter 0.21s,
+    box-shadow 0.18s;
+  border-radius: 1px 1px 4px 4px;
+}
+#studio .keys .ivory {
+  color: #222;
+  background:
+    linear-gradient(90deg, #0001, transparent 14%, #fff1 92%, #0003),
+    linear-gradient(#898989, #ebebeb 18%, #fafafa 89%, #d3d3d3 96%, #8c8c8c 97%, #565656);
+}
+#studio .keys .sharp {
+  background: linear-gradient(
+    90deg,
+    #090909 0%,
+    #292929 7%,
+    #151515 17%,
+    #0b0b0b 90%,
+    #222 94%,
+    #030303 100%
+  );
+  box-shadow:
+    inset 0 -5px 1px #000,
+    inset 0 -7px 2px #434343,
+    3px 4px 7px #0009;
+}
+#studio .keys .sharp.struck {
+  background: linear-gradient(100deg, #0a0a0a, #414141 50%, #070707);
+  box-shadow:
+    inset 0 -2px 1px #000,
+    inset 0 -3px 1px #aaaaaa,
+    0 0 7px #0009;
+  transform: perspective(370px) rotateX(-11deg) translateY(1px);
+  filter: none;
+}
+#studio .keys .ivory.struck {
+  transform: perspective(380px) rotateX(-8deg) translateY(1px);
+  filter: brightness(0.86);
+  box-shadow:
+    inset 0 -3px 9px #888,
+    0 0 12px #fff6;
+}
+#studio .keys button.struck:before {
+  width: 100%;
+  height: 60%;
+  bottom: 1px;
+  left: 0;
+  content: "";
+  border-radius: 0;
+  background: var(--grain);
+  mask-image: linear-gradient(transparent, #111a);
+  opacity: 0.66;
+}
+#studio .keys button span {
+  z-index: 1;
+  transition: translate 0.16s;
+}
+#studio .keys button.struck span {
+  translate: 0 2px;
+}
+#studio .voiceDesk {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  align-items: center;
+  height: 100%;
+  gap: 3.5vw;
+  padding: 12px 2vw;
+  overflow: auto;
+}
+#studio .scope > svg {
+  width: 100%;
+  height: clamp(100px, 18dvh, 237px);
+  margin-top: 17px;
+  background:
+    linear-gradient(transparent 49.4%, #fff2 50%, transparent 50.6%),
+    linear-gradient(90deg, #ffffff0c 1px, transparent 1px) 0 0/12.5% 100%;
+  overflow: visible;
+}
+#studio .scope > svg path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke: #fff4;
+  stroke-width: 1;
+}
+#studio .scope > svg path:last-child {
+  stroke: #f8f8f8;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px #fff7);
+}
+#studio .scope label,
+#studio .waveSelectors {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#studio .scope label {
+  font: 0.87rem Mono;
+  color: #aaa;
+}
+#studio .waveSelectors {
+  justify-content: space-between;
+}
+#studio .scope .sel {
+  font: 1rem Plain;
+}
+#studio .dials {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 14px;
+  align-items: center;
+}
+#studio .dials:has(.knob:nth-child(7)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#studio .dials .dial {
+  width: clamp(50px, 8dvh, 100px);
+}
+#studio .dials .knob {
+  font-size: 0.9rem;
+  gap: 3px;
+}
+#studio .channel .mixName {
+  height: 40px;
+}
+#studio .mixName .mixSelect {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 31px;
+}
+#studio .mixSelect small {
+  font-size: 0.76rem;
+  opacity: 0.7;
+}
+#studio .activeChannel {
+  background: linear-gradient(#ffffff0f, transparent);
+}
+#studio .activeChannel .mixSelect {
+  color: #fff;
+}
+#studio .activeChannel .mixSelect small {
+  opacity: 1;
+}
+#studio .mixer {
+  overflow: auto;
+}
+#studio .mixer .channel {
+  font-size: 0.94rem;
+  padding-top: 9px;
+  gap: 6px;
+}
+#studio .layerPick {
+  order: 0;
+}
+#studio .knob.inactive {
+  opacity: 0.36;
+}
+#studio .knob.inactive .dial:before {
+  background: conic-gradient(from 223deg, #505050 274deg, transparent 274deg);
+}
+#studio .knob.inactive .handle:before {
+  display: none;
+}
+#studio .pop:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  opacity: 0.042;
+  pointer-events: none;
+}
+#studio .chooser,
+#studio .pop {
+  border-color: #ffffff13;
+  box-shadow: 0 10px 42px #000d;
+  border-radius: 6px;
+}
+#studio .chooser button,
+#studio .pop button {
+  border-radius: 3px;
+}
+#studio .chooser button.focus,
+#studio .chooser button:hover,
+#studio .pop button:hover {
+  background: linear-gradient(95deg, #ffffff12, #ffffff05 87%, transparent);
+}
+#studio .chooser button:focus-visible {
+  outline: none;
+}
+#studio .studioTip {
+  transition: opacity 0.14s;
+  translate: 0;
+}
+@media (pointer: fine) {
+  #studio {
+    --aim: url("pointer.svg") 2 2, default;
+    --hand: url("hand.svg") 11 2, pointer;
+    --pen: url("draw.svg") 4 19, cell;
+    --remove: url("erase.svg") 4 17, not-allowed;
+    --paint: url("paint.svg") 3 20, cell;
+    cursor: var(--aim);
+  }
+  #studio button,
+  #studio .sel,
+  #studio .songName {
+    cursor: var(--hand);
+  }
+  #studio .score .pitch button,
+  #studio .keys,
+  #studio .keys .keybed,
+  #studio .keys button,
+  #studio .keys button span {
+    cursor: var(--hand);
+  }
+  #studio .score .grid,
+  #studio .score .ruler,
+  #studio .score .ruler span {
+    cursor: var(--aim);
+  }
+  #studio[data-tool="draw"] .score .grid {
+    cursor: var(--pen);
+  }
+  #studio .score .block {
+    cursor: grab;
+  }
+  #studio .score .block:active,
+  #studio .score .block.placing {
+    cursor: grabbing;
+  }
+  #studio .score .block i {
+    cursor: ew-resize;
+  }
+  #studio[data-tool="brush"] .score :is(.grid, .block, .block i, .padHit) {
+    cursor: var(--paint);
+  }
+  #studio[data-tool="erase"] .score :is(.grid, .block, .block i) {
+    cursor: var(--remove);
+  }
+  #studio .desk .score .mini,
+  #studio .desk .keypan input {
+    cursor: grab;
+  }
+  #studio .desk .score .mini:active,
+  #studio .desk .keypan input:active {
+    cursor: grabbing;
+  }
+  #studio .vol input,
+  #studio .pan input,
+  #studio .swing input {
+    cursor: ew-resize;
+  }
+  #studio .dial input,
+  #studio .fader input,
+  #studio .tempo input,
+  #studio .tempo span,
+  #studio .velocity,
+  #studio .velocity .stem {
+    cursor: ns-resize;
+  }
+  #studio .inactive input,
+  #studio button:disabled {
+    cursor: not-allowed;
+  }
+}
+@media (max-width: 1130px) {
+  #studio .desk .strip {
+    grid-template-columns: auto auto minmax(95px, 1fr) auto;
+  }
+  #studio .keypan {
+    width: 100%;
+  }
+  #studio #st-export span,
+  #studio .tabs svg {
+    display: none;
+  }
+  #studio .desk .tabs {
+    gap: 16px;
+  }
+  #studio .tools {
+    gap: 6px;
+  }
+}
+@media (min-width: 741px) and (max-width: 980px) {
+  #studio {
+    --btn: 29px;
+    --space: 2vw;
+  }
+  #studio #st-exit span,
+  #studio #st-time {
+    display: none;
+  }
+  #studio .desk .mast {
+    grid-template-columns: auto 1fr auto;
+  }
+  #studio .transport {
+    justify-self: center;
+  }
+  #studio .desk .tabs {
+    gap: 10px;
+  }
+  #studio .desk .tabs button {
+    font-size: 0.87rem;
+  }
+  #studio .controls {
+    gap: 5px;
+  }
+  #studio .controls button {
+    min-width: 27px;
+  }
+  #studio .desk .strip {
+    gap: 5px;
+  }
+  #studio .keys span {
+    font-size: 0.66rem;
+  }
+}
+@media (max-width: 740px) {
+  #studio {
+    --space: 3.6vw;
+    --side: 42px;
+  }
+  #studio .desk {
+    grid-template-rows: 52px clamp(84px, 12dvh, 135px) 141px minmax(282px, 1fr) 81px clamp(90px, 13dvh, 128px);
+    min-height: calc(754px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    padding-bottom: 14px;
+  }
+  #studio .desk .mast {
+    position: static;
+    display: flex;
+  }
+  #studio .mast:after {
+    display: none;
+  }
+  #studio .desk .mast .transport {
+    position: absolute;
+    top: calc(52px + clamp(84px, 12dvh, 135px) + env(safe-area-inset-top));
+    width: calc(100% - 2 * var(--space));
+    height: 48px;
+    border-color: #ffffff16;
+    z-index: 3;
+    pointer-events: auto;
+  }
+  #studio .transport button {
+    min-width: 30px;
+  }
+  #studio .desk .rail {
+    display: grid;
+    grid-template-rows: 45px 46px;
+    padding-top: 49px;
+  }
+  #studio .desk .tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #studio .controls {
+    gap: 1px;
+  }
+  #studio .desk .editmode button {
+    width: 26px;
+  }
+  #studio .controls .editmode {
+    --space: 0px;
+    gap: 0;
+  }
+  #studio .editmode button,
+  #studio .controls button {
+    min-width: 26px;
+  }
+  #studio .desk .editmode svg {
+    width: 17px;
+  }
+  #studio .score .zoomBtns svg {
+    width: 12px;
+  }
+  #studio .score.beatScore {
+    grid-template-columns: 58px 1fr 0px;
+  }
+  #studio .beatScore .pitch button {
+    font-size: 0.79rem;
+  }
+  #studio .score .pitch button {
+    padding-right: 3px;
+  }
+  #studio .score .pitch .flat {
+    font-size: 0.75rem;
+  }
+  #studio .desk .strip {
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: 40px 37px;
+    gap: 0 9px;
+  }
+  #studio .soundname {
+    grid-area: 1/1/2/4;
+    width: 100%;
+    gap: 9px;
+  }
+  #studio .soundname #st-tone {
+    margin-left: auto;
+    max-width: 48vw;
+  }
+  #studio .strip .vol input {
+    width: 16vw;
+  }
+  #studio .keys span {
+    font-size: 0.68rem;
+  }
+  #studio .keys .sharp span {
+    font-size: 0.63rem;
+    letter-spacing: -0.07em;
+  }
+  #studio .desk .keys button {
+    width: calc(100% / var(--white) - 1px);
+  }
+  #studio .desk .keys .sharp {
+    width: calc(74% / var(--white));
+    left: calc((var(--x) - 0.37) * 100% / var(--white));
+  }
+  #studio .voiceDesk {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 1px;
+    gap: 8px;
+  }
+  #studio .scope > svg {
+    height: 66px;
+    margin: 0;
+  }
+  #studio .dials:has(.knob:nth-child(7)),
+  #studio .dials {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 9px;
+  }
+  #studio .dials .knob {
+    font-size: 0.8rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    text-align: left;
+    column-gap: 5px;
+    row-gap: 0;
+  }
+  #studio .knob .dial {
+    grid-row: 1/3;
+    width: min(12vw, 51px);
+    min-width: 35px;
+  }
+  #studio .knob span {
+    align-self: end;
+  }
+  #studio .knob output {
+    align-self: start;
+  }
+  #studio .mixer .channel {
+    padding: 7px 3px;
+    gap: 3px;
+  }
+  #studio .mixer .channel .mixName {
+    height: 36px;
+  }
+  #studio .pop[data-origin="actions"] {
+    top: calc(52px + clamp(84px, 12dvh, 135px) + 140px);
+    max-height: 42dvh;
+  }
+  #studio .pop {
+    top: 51px;
+  }
+  #studio .pop .editItems {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+}
+@media (max-width: 390px) {
+  #studio .transport #st-time {
+    display: none;
+  }
+  #studio .desk .tabs {
+    gap: 5px;
+  }
+  #studio .desk .controls {
+    font-size: 0.8125rem;
+  }
+  #studio #st-exit span {
+    font-size: 0.84rem;
+  }
+  #studio .tools {
+    gap: 0;
+  }
+  #studio .dials .knob {
+    font-size: 0.76rem;
+  }
+  #studio .dials .knob output {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 355px) {
+  #studio .transport .tempo {
+    padding-left: 2px;
+  }
+  #studio .desk .editmode button,
+  #studio .desk .controls button {
+    min-width: 24px;
+  }
+  #studio .desk .tabs button {
+    font-size: 0.81rem;
+  }
+  #studio .controls .sel {
+    padding-right: 14px;
+  }
+  #studio .strip .vol input {
+    width: 13vw;
+  }
+  #studio .tools button {
+    min-width: 29px;
+  }
+  #studio .dial {
+    min-width: 31px;
+  }
+  #studio .dials .knob {
+    display: flex;
+    align-items: center;
+  }
+  #studio .dials .knob span,
+  #studio .dials .knob output {
+    align-self: center;
+  }
+}
+@media (orientation: landscape) and (min-width: 741px) and (max-height: 560px) {
+  #studio .desk {
+    grid-template-rows: 47px 76px 43px minmax(255px, 1fr) 46px 83px;
+    min-height: 574px;
+  }
+  #studio .desk .mast {
+    position: relative;
+  }
+  #studio .voiceDesk {
+    padding-block: 6px;
+  }
+}
+
+#studio .noteDust {
+  z-index: 16;
+}
+#studio .score .block.sounding {
+  opacity: 1;
+  filter: none;
+  box-shadow:
+    inset 0 0 6px 2px #fff,
+    0 0 7px #fffe,
+    0 0 20px 2px #fff9;
+  transition: box-shadow 50ms;
+}
+#studio .score .block.sounding:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #ffffff6b,
+    #ffffff97 max(0px, calc(var(--lit, 0px) - 34px)),
+    white var(--lit, 0px),
+    #ffffff48 calc(var(--lit, 0px) + 16px)
+  );
+}
+
+#studio,
+#studio :is(.chooser, .pop, .mixer, .voiceDesk) {
+  scrollbar-width: thin;
+  scrollbar-color: #555 #0a0a0a;
+}
+#studio .scope > svg path:last-child {
+  stroke-width: 1.8;
+}
+#studio .scope > svg path:not(:last-child) {
+  stroke: #fff6;
+  stroke-width: 1.1;
+}
+#studio .scope > svg path:nth-child(2) {
+  stroke-dasharray: 3 3;
+}
+#studio .score button.padHit[data-arriving] {
+  background: linear-gradient(#ffffff0d, #ffffff0d) center/88% 76% no-repeat;
+}
+#studio .score button.padHit[data-arriving]::before {
+  inset: 12% 6%;
+  border-radius: 0;
+}
+#studio button#st-actremove {
+  border-top: 1px solid var(--edge);
+}
+@media (max-width: 740px) {
+  #studio .desk .dials:has(.knob:nth-child(7)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #studio .freshCard {
+    padding: 24px;
+  }
+  #studio .freshCard > div {
+    gap: 12px;
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #studio * {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+#studio .score .bladeGuide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+#studio .bladeGuide b,
+#studio .bladeGuide i {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+}
+#studio .bladeGuide b {
+  height: 1px;
+  transform-origin: 0 50%;
+  background: #fff;
+  box-shadow: 0 0 5px #fff8;
+}
+#studio .bladeGuide i {
+  width: 2px;
+  background: #070707;
+  box-shadow: 0 0 5px #fff8;
+}
+#studio .bladeGuide i:before,
+#studio .bladeGuide i:after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  left: -1px;
+  background: white;
+  border-radius: 100%;
+  box-shadow: 0 0 6px white;
+}
+#studio .bladeGuide i:after {
+  bottom: 0;
+}
+@media (pointer: fine) {
+  #studio[data-tool="blade"] .score .grid,
+  #studio[data-tool="blade"] .score .grid * {
+    cursor:
+      url("blade.svg") 2 21,
+      crosshair;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #studio .editmode:after {
+    transition: none;
+  }
+}
+
+/* The voice and effects racks share the lower keyboard. */
+#studio .voiceTabs {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#studio .voiceTabs button {
+  font-size: 0.94rem;
+  color: #aaa;
+  position: relative;
+}
+#studio .voiceTabs button[aria-pressed="true"] {
+  color: white;
+  text-shadow: 0 0 10px #fffa;
+}
+#studio .voiceTabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  height: 2px;
+  left: 0;
+  right: 0;
+  background: var(--grain);
+  mask-image: linear-gradient(90deg, transparent, #000, transparent);
+}
+#studio .editor:has(.instrumentRack) {
+  container-type: size;
+}
+#studio .instrumentRack.voiceDesk {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(144px, 1fr));
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+}
+#studio .instrumentRack.effects {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#studio .module {
+  display: grid;
+  position: relative;
+  min-width: 0;
+  grid-template-rows: minmax(58px, 1fr) auto;
+  padding: 4px clamp(10px, 1.35vw, 27px) 7px;
+  gap: 4px;
+  background: radial-gradient(ellipse closest-side at 50% 62%, #ffffff05, transparent);
+}
+#studio .module:before,
+#studio .module:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+#studio .module:before {
+  top: 0;
+  height: 1px;
+  left: 0;
+  right: 0;
+  background: linear-gradient(90deg, transparent, #ffffff2b, transparent);
+}
+#studio .module:after {
+  right: 0;
+  width: 1px;
+  bottom: 0;
+  top: 0;
+  background: linear-gradient(transparent, #ffffff2a, transparent);
+}
+#studio .module .scope {
+  display: grid;
+  grid-template-rows: 29px minmax(30px, 1fr);
+  align-items: stretch;
+  min-width: 0;
+}
+#studio .moduleHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+#studio .moduleHead strong {
+  font: normal 0.82rem Mono;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #eee;
+}
+#studio .moduleHead > div {
+  font: 0.75rem Mono;
+  color: #a5a5a5;
+}
+#studio .moduleHead button.sel {
+  font: 0.97rem Plain;
+  color: #ddd;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 21px 0 1px;
+}
+#studio .module .scope > svg {
+  height: 100%;
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(transparent calc(50% - 0.5px), #ffffff1b 50%, transparent calc(50% + 0.5px)),
+    radial-gradient(circle, #ffffff1c 0.64px, transparent 0.85px) 0 50%/9px 9px;
+}
+#studio .module .scope > svg path:last-child {
+  stroke-width: 1.35;
+  stroke: #f6f6f6;
+  filter: drop-shadow(0 0 3px #fff7);
+}
+#studio .module .scope > svg path:not(:last-child) {
+  stroke: #ffffff45;
+  stroke-width: 1;
+}
+#studio .module[data-module="echo"] .scope > svg path:last-child {
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+#studio .module .scope > svg.touchScope {
+  cursor: var(--aim, crosshair);
+  touch-action: none;
+}
+#studio .module .scope > svg.touchScope:hover {
+  background-color: #ffffff04;
+}
+#studio .module.silentWave .scope > svg {
+  opacity: 0.29;
+  cursor: default;
+}
+#studio .module .dials {
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: 2px;
+}
+#studio .module .dials .knob {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+  font-size: clamp(0.73rem, 1vw, 0.91rem);
+  line-height: 1.04;
+  text-align: center;
+}
+#studio .module .dials .knob .dial {
+  width: 46px;
+  width: clamp(34px, 12cqh, 76px);
+  max-width: 84%;
+  margin: 0 auto 1px;
+}
+#studio .module .dials .knob span,
+#studio .module .dials .knob output {
+  align-self: center;
+  white-space: nowrap;
+  text-align: center;
+}
+#studio .module .dials .knob output {
+  font: 0.72rem Mono;
+  line-height: 1.07;
+  color: #a9a9a9;
+}
+@media (max-width: 1000px) {
+  #studio .instrumentRack.voiceDesk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(158px, 1fr);
+    grid-template-rows: none;
+  }
+  #studio .module .dials .knob .dial {
+    width: 42px;
+  }
+}
+@media (max-width: 600px) {
+  #studio .instrumentRack.voiceDesk {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 174px;
+    scrollbar-gutter: auto;
+  }
+  #studio .module .dials .knob .dial {
+    width: 47px;
+  }
+  #studio .module .dials .knob {
+    font-size: 0.89rem;
+  }
+  #studio .module {
+    padding-inline: 9px;
+  }
+  #studio .voiceTabs {
+    gap: 6px;
+  }
+  #studio .voiceTabs button {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 365px) {
+  #studio .desk .controls .editmode button {
+    width: 23px;
+    min-width: 23px;
+  }
+  #studio .desk .controls .editmode svg {
+    width: 16px;
+  }
+}
+
+#studio .score .ruler span {
+  position: absolute;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#studio .score .ruler .future {
+  color: #616161;
+}
+#studio .score .ruler .downbeat.future {
+  color: #858585;
+}
+#studio .score .paper:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--end);
+  right: 0;
+  background:
+    linear-gradient(to right, #0007, #0008 5rem),
+    repeating-linear-gradient(135deg, transparent 0 8px, #ffffff07 8px 9px);
+  border-left: 1px dashed #fff5;
+}
+#studio .score .paper .padHit.future:hover {
+  z-index: 2;
+}
+#studio .score .paper .padHit.future:hover:before {
+  background-color: #fff3;
+}
+#studio .score .grid {
+  isolation: isolate;
+}
+#studio .moduleHead .sel svg {
+  height: 16px;
+}
+
+#studio .moduleHead strong button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 5px 0 0;
+  min-height: 28px;
+  color: #aaa;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  border-radius: 0;
+}
+#studio .moduleHead strong button:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff6;
+  transition:
+    background 0.17s,
+    box-shadow 0.26s;
+}
+#studio .moduleHead strong button[aria-pressed="true"] {
+  color: #eee;
+  opacity: 1;
+}
+#studio .moduleHead strong button[aria-pressed="true"]:before {
+  background: var(--grain), #eee;
+  box-shadow: 0 0 8px #fff8;
+}
+#studio .moduleHead strong button:not([disabled]):hover:before {
+  box-shadow:
+    0 0 0 2px #fff9,
+    0 0 10px #fff9;
+}
+#studio .instrumentRack:not(.effects) .module {
+  padding-inline: clamp(8px, 1.05vw, 21px);
+}
+#studio .module[data-module="sum"] .scope > svg path:nth-child(3) {
+  stroke-dasharray: 1 3;
+}
+#studio .module[data-module="out"] .scope > svg path:last-child {
+  stroke-width: 1.25;
+  filter: drop-shadow(0 0 2px #fffa);
+}
+#studio .chooser.patches {
+  scroll-padding-top: 72px;
+}
+#studio .patches .familyBar {
+  background: #0c0c0c;
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px 0;
+  border-bottom: 1px solid #fff2;
+}
+#studio .familyBar button {
+  min-height: 32px;
+  justify-content: center;
+  padding: 0 3px;
+  font-size: 0.85rem;
+  color: #aaa;
+}
+#studio .familyBar button[aria-pressed="true"] {
+  color: white;
+  text-shadow: 0 0 10px #fff9;
+  background: #ffffff0a;
+}
+#studio .chooser.patches [role="option"] {
+  min-height: 35px;
+}
+#studio .chooser.patches [role="option"][hidden] {
+  display: none;
+}
+@media (min-width: 1001px) and (max-width: 1199px) {
+  #studio .instrumentRack .module .dials .knob {
+    font-size: 0.72rem;
+  }
+  #studio .instrumentRack .module .dials .knob output {
+    font-size: 0.65rem;
+  }
+  #studio .instrumentRack .moduleHead strong {
+    font-size: 0.76rem;
+  }
+  #studio .instrumentRack .moduleHead > div {
+    font-size: 0.67rem;
+  }
+}
+
+#studio .module[data-module="sum"] .moduleHead > div {
+  white-space: pre;
+  font-size: clamp(0.61rem, 0.84vw, 0.75rem);
+}

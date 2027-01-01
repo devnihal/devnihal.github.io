@@ -287,7 +287,7 @@ function mount(id) {
   } else if (id === "after-hours") {
     copy(
       `<h2>After <em>hours</em></h2>
-       <p>Most evenings, I’m either reading, playing a game or tinkering with a beat in <a class="berryLink" href="#after-hours/studio" aria-label="FL Studio, open Nihal’s music studio"><span>FL Studio</span>${icon("fruit")}<i aria-hidden="true"></i></a>.</p>
+       <p>Most evenings, I’m either reading, playing a game or tinkering with a beat in <a class="berryLink" href="#after-hours/studio" aria-label="FL Studio, open Nihal’s music studio"><span>FL Studio</span>${icon("fruit")}<i aria-hidden="true"></i><span class="seedWave" aria-hidden="true">${[3,6,12,7,16,9,4,8,3].map((h,i)=>'<b style="--n:'+i+';--h:'+h+'px"></b>').join('')}</span></a>.</p>
        <p>I’m always up for a game of chess. Go easy on me, though.</p>`,
       "bio",
     );
@@ -476,15 +476,102 @@ function naming(id) {
       ? "Developer & Designer"
       : id[0].toUpperCase() + id.slice(1);
 }
-// Run the pen once as the heading comes into focus. The dry ink catches
-// a narrow reflection from the pointer without shifting the link itself.
+// The original signature outlines supply the grain positions. Each guide
+// path supplies the stroke order, independently of the order of the pixels.
 const brand = $(".brand");
+const writeSand = (() => {
+  const sheet = document.createElement("canvas");
+  sheet.className = "sandSign";
+  sheet.setAttribute("aria-hidden", "true");
+  sheet.width = 500;
+  sheet.height = 312;
+  const pen = sheet.getContext("2d");
+  if (!pen || !window.Path2D) return null;
+  const rand = Math.random,
+    grains = [];
+  for (const stroke of brand.querySelectorAll("#autograph path")) {
+    const guide = brand.querySelector(stroke.getAttribute("mask").slice(4, -1) + " path");
+    const at = parseFloat(guide.style.getPropertyValue("--at")) * 0.52;
+    const speed = parseFloat(guide.style.getPropertyValue("--time")) * 0.52;
+    const length = guide.getTotalLength(),
+      count = Math.ceil(length);
+    const route = Array.from({ length: count + 1 }, (_, i) => guide.getPointAtLength((length * i) / count));
+    pen.setTransform(1, 0, 0, 1, 19, 21);
+    pen.clearRect(-19, -21, 250, 156);
+    pen.fill(new Path2D(stroke.getAttribute("d")));
+    const ink = pen.getImageData(0, 0, 250, 156).data;
+    for (let k = 3; k < ink.length; k += 4) {
+      if (ink[k] < rand() * 192) continue;
+      const x = ((k >> 2) % 250) - 19 + 0.5,
+        y = Math.floor(k / 1000) - 21 + 0.5;
+      let distance = Infinity,
+        near = 0;
+      for (let j = 0; j < route.length; j++) {
+        const d = (route[j].x - x) ** 2 + (route[j].y - y) ** 2;
+        if (d < distance) {
+          near = j;
+          distance = d;
+        }
+      }
+      const phase = near / count;
+      const land =
+        at + speed * (phase * 0.65 + 0.35 * (0.5 + Math.asin(phase * 2 - 1) / Math.PI)) + rand() * 32 + 57;
+      const angle = rand() * Math.PI * 2,
+        trail = rand() < 0.105;
+      const scatter = trail ? 1 + rand() ** 2 * 5 : rand() * 0.87;
+      grains.push({
+        x: x + scatter * Math.cos(angle),
+        y: y + scatter * Math.sin(angle),
+        dx: Math.cos(angle) * (5 + rand() * 24),
+        dy: Math.sin(angle) * (6 + rand() * 18),
+        land,
+        span: 74 + rand() * 92,
+        size: 0.7 + rand() * 1.24,
+        light: trail ? 0.18 + rand() * 0.51 : 0.51 + rand() * 0.49,
+      });
+    }
+  }
+  if (!grains.length) return null;
+  pen.setTransform(2, 0, 0, 2, 38, 42);
+  pen.fillStyle = "white";
+  function draw(t) {
+    pen.clearRect(-19, -21, 250, 156);
+    for (const g of grains) {
+      const u = Math.max(0, (g.land - t) / g.span);
+      if (u > 1) continue;
+      const pull = u * u,
+        curl = pull * (1 - u) * 2.6;
+      pen.globalAlpha = g.light * (1 - pull);
+      pen.fillRect(
+        g.x + g.dx * pull - g.dy * curl - g.size * 0.5,
+        g.y + g.dy * pull + g.dx * curl - g.size * 0.5,
+        g.size,
+        g.size,
+      );
+    }
+  }
+  draw(Infinity);
+  brand.prepend(sheet);
+  brand.classList.add("grainInk");
+  return draw;
+})();
 let signed = false;
 function signName() {
   if (signed || reduceMotion()) return;
   signed = true;
   brand.classList.add("signing", "written");
-  setTimeout(() => brand.classList.remove("signing"), 860);
+  const start = performance.now();
+  function trace(time) {
+    const t = time - start;
+    if (t > 865 || !brand.classList.contains("signing") || reduceMotion() || document.hidden) {
+      writeSand?.(Infinity);
+      brand.classList.remove("signing");
+      return;
+    }
+    writeSand?.(t);
+    requestAnimationFrame(trace);
+  }
+  trace(start);
 }
 (() => {
   const glint = $("#silver", brand);

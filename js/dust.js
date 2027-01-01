@@ -488,6 +488,52 @@ const dust = (() => {
     }
   }
 
+  // The DAW uses the same trajectory and arrival mask as the portfolio.
+  // Its sampler supplies glyphs, control outlines and the score preview.
+  function paintFormation(ctx, node, box, points, progress, exit = false, pivot) {
+    const mix = exit ? 1 - progress : progress;
+    const lead = mix * 1.64 - 0.31;
+    const bx = box.left,
+      by = box.top,
+      bw = box.width,
+      bh = box.height;
+    if (pivot > 0 && pivot < 1) {
+      const outer = clamp(lead + 0.035);
+      const inner = clamp(lead - 0.18);
+      const mid = "rgba(0,0,0," + clamp((lead + 0.035) / 0.215) + ")";
+      const fromLeft = (v) => 100 * pivot * (1 - v) + "%";
+      const fromRight = (v) => 100 * (pivot + (1 - pivot) * v) + "%";
+      node.style.maskImage = `linear-gradient(90deg, transparent ${fromLeft(outer)}, ${mid} ${fromLeft(inner)}, ${mid} ${fromRight(inner)}, transparent ${fromRight(outer)})`;
+    } else {
+      node.style.maskImage = `linear-gradient(100deg, black ${(lead - 0.18) * 100}%, transparent ${(lead + 0.035) * 100}%)`;
+    }
+    for (let p of points) {
+      let x = p.x,
+        y = p.y;
+      const distance =
+        pivot > 0 && pivot < 1
+          ? Math.abs(p.u - pivot) / (p.u < pivot ? pivot : 1 - pivot)
+          : p.u * 0.88 + p.v * 0.12;
+      const d = lead - distance + (p.w - 0.5) * 0.21;
+      if (d > 0.2 || d < -0.94) continue;
+      const drift = clamp(0.07 - d);
+      const flight = drift * drift * (2.2 - drift);
+      const wind = exit ? -1 : 1;
+      x += wind * flight * ((bw * 0.68 + 50) * p.f + 24) + drift * (p.w - 0.5) * 35;
+      y +=
+        flight * (p.r - 0.55) * Math.min(350, bh * 1.18 + 125) +
+        Math.sin(6 * drift + 5 * p.r) * drift * 30 -
+        33 * flight;
+      const alpha =
+        clamp(1 - drift * 0.98) *
+        clamp((0.2 - d) * 5.6) *
+        (0.48 + 0.76 * p.f) *
+        clamp(mix * 5) *
+        clamp((1 - mix) * 5);
+      ctx.globalAlpha = Math.min(1, alpha * (p.alpha ?? 1));
+      ctx.fillRect(bx + x, by + y, p.s, p.s);
+    }
+  }
   function frame(ms) {
     raf = 0;
     ctx.clearRect(0, 0, layer.width / ratio, layer.height / ratio);
@@ -517,52 +563,7 @@ const dust = (() => {
         drop(a);
         continue;
       }
-      let mix = exit ? 1 - progress : progress;
-      const lead = mix * 1.64 - 0.31;
-      const bx = box.left,
-        by = box.top,
-        bw = box.width,
-        bh = box.height;
-      const pivot = a.pivot;
-      if (pivot > 0 && pivot < 1) {
-        const outer = clamp(lead + 0.035);
-        const inner = clamp(lead - 0.18);
-        const mid = "rgba(0,0,0," + clamp((lead + 0.035) / 0.215) + ")";
-        const fromLeft = (v) => 100 * pivot * (1 - v) + "%";
-        const fromRight = (v) => 100 * (pivot + (1 - pivot) * v) + "%";
-        node.style.maskImage = `linear-gradient(90deg, transparent ${fromLeft(outer)}, ${mid} ${fromLeft(inner)}, ${mid} ${fromRight(inner)}, transparent ${fromRight(outer)})`;
-      } else {
-        node.style.maskImage = `linear-gradient(100deg, black ${(lead - 0.18) * 100}%, transparent ${(lead + 0.035) * 100}%)`;
-      }
-      for (let p of points) {
-        let x = p.x,
-          y = p.y,
-          alpha;
-        {
-          const distance =
-            pivot > 0 && pivot < 1
-              ? Math.abs(p.u - pivot) / (p.u < pivot ? pivot : 1 - pivot)
-              : p.u * 0.88 + p.v * 0.12;
-          const d = lead - distance + (p.w - 0.5) * 0.21;
-          if (d > 0.2 || d < -0.94) continue;
-          const drift = clamp(0.07 - d);
-          const flight = drift * drift * (2.2 - drift);
-          const wind = exit ? -1 : 1;
-          x += wind * flight * ((bw * 0.68 + 50) * p.f + 24) + drift * (p.w - 0.5) * 35;
-          y +=
-            flight * (p.r - 0.55) * Math.min(350, bh * 1.18 + 125) +
-            Math.sin(6 * drift + 5 * p.r) * drift * 30 -
-            33 * flight;
-          alpha =
-            clamp(1 - drift * 0.98) *
-            clamp((0.2 - d) * 5.6) *
-            (0.48 + 0.76 * p.f) *
-            clamp(mix * 5) *
-            clamp((1 - mix) * 5);
-        }
-        ctx.globalAlpha = Math.min(1, alpha);
-        ctx.fillRect(bx + x, by + y, p.s, p.s);
-      }
+      paintFormation(ctx, node, box, points, progress, exit, a.pivot);
     }
     for (let i = puffs.length - 1; i >= 0; i--) {
       const p = puffs[i],
@@ -588,7 +589,8 @@ const dust = (() => {
     if (
       reduceMotion() ||
       document.body.classList.contains("opening") ||
-      document.body.classList.contains("inStudio") || e.target.closest(".starboard, .brand, .berryLink")
+      document.body.classList.contains("inStudio") ||
+      e.target.closest(".starboard, .brand, .berryLink")
     )
       return;
     const x = e.clientX,
@@ -633,5 +635,5 @@ const dust = (() => {
   }
   addEventListener("pointermove", brush, { passive: true });
   addEventListener("pointerdown", brush, { passive: true });
-  return { settle, start, stop, stencil, change, changeGroup };
+  return { settle, start, stop, stencil, change, changeGroup, paintFormation };
 })();

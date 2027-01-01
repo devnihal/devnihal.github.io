@@ -1,7 +1,7 @@
 "use strict";
 // Map the live page to a rotating parametric surface, then the live instrument.
 // Every index keeps its own start, fruit coordinate, angular momentum and destination.
-window.stardrop = async function (root, back, audio) {
+window.stardrop = async function (root, back, playBeat) {
   const body = document.body,
     rand = Math.random,
     { sin, cos, PI, sqrt, abs, max, min } = Math,
@@ -55,7 +55,7 @@ window.stardrop = async function (root, back, audio) {
     textPoints(lead, el, el.closest("header,footer") ? 2 : 1);
   for (let [x, y] of cosmos.sampleFigure()) arr(lead, x, y, 0.48);
   // Sample each vector's drawn paths, including the signature.
-  for (const svg of document.querySelectorAll("header svg,footer svg,#stage .berryLink svg,#studio svg")) {
+  for (const svg of document.querySelectorAll("header svg,footer svg,#stage .berryLink svg")) {
     const r = svg.getBoundingClientRect(),
       out = root.contains(svg) ? dest : lead;
     if (!r.width || !r.height) continue;
@@ -72,58 +72,12 @@ window.stardrop = async function (root, back, audio) {
     }
     if (!found) box(out, r, 34);
   }
-  for (let item of root.querySelectorAll("[data-hit],.velname")) {
-    if (item.matches(".pitch,.ruler,.sel,.songName,.dial,.knob,.fader")) continue;
-    textPoints(dest, item, 2);
+  // Use actual ink rather than drawing a rectangle around each button.
+  for (const node of root.querySelectorAll(".desk>.mast,.identity,.desk>.rail,.editor,.strip,.keys")) {
+    const maxPoints = node.matches(".keys,.editor") ? 7300 : node.matches(".identity") ? 4400 : 3050;
+    for (const p of dawInk.sample(node, maxPoints)) arr(dest, p.x, p.y, p.alpha);
   }
-  for (const el of root.querySelectorAll(
-    "#st-title,.sel,.knob,.ruler,.pitch,button[data-hit],.strip,.mast,.rail,.editor,.vol,.dial,input,.keys button,.block,.stem,[data-step]",
-  )) {
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
-    if (el.id === "st-title") {
-      textPoints(dest, el);
-      continue;
-    }
-    if (el.matches(".pitch,.ruler,.knob")) textPoints(dest, el, 2);
-    if (el.matches(".keys button,.block,[data-step]")) {
-      box(dest, r, el.matches(".keys button") ? 130 : 44, rand() < 0.33, el.matches(".sharp") ? 0.24 : 0.86);
-      box(dest, r, el.matches(".keys button") ? 37 : 15, true, 0.85);
-      continue;
-    }
-    if (el.matches(".dial,#st-play")) {
-      for (let i = 0; i < 140; i++) {
-        let a = rand() * T;
-        arr(dest, r.x + r.width * (0.5 + 0.48 * cos(a)), r.y + r.height * (0.5 + 0.48 * sin(a)));
-      }
-    } else box(dest, r, Math.min(700, Math.ceil(0.8 * (r.width + r.height))), true, 0.35);
-  }
-  const grid = root.querySelector(".grid")?.getBoundingClientRect();
-  if (grid) {
-    for (let i = 0; i < 3600; i++) {
-      const col = i % 2,
-        cols = small ? 16 : 32;
-      arr(
-        dest,
-        grid.x + grid.width * (col ? rand() : Math.round(rand() * cols) / cols),
-        grid.y + grid.height * (col ? Math.round(rand() * 17) / 17 : rand()),
-        0.31,
-      );
-    }
-  }
-  const wave = root.querySelector(".ribbon"),
-    r = wave.getBoundingClientRect(),
-    map = wave.getContext("2d").getImageData(0, 0, wave.width, wave.height).data;
-  for (let i = 3; i < map.length; i += 4)
-    if (map[i] > rand() * 365) {
-      const px = i >> 2;
-      arr(
-        dest,
-        r.x + ((px % wave.width) * r.width) / wave.width,
-        r.y + (Math.floor(px / wave.width) * r.height) / wave.height,
-        0.78,
-      );
-    }
+  // The oscilloscope has its own entrance, after the desk is interactive.
   for (let i = 0; i < 700; i++) arr(lead, rand() * w, rand() * h, 0.25);
   for (let i = 0; i < 320; i++) arr(dest, rand() * w, rand() * h, 0.15);
   // Shape the berry as a small sculpted emblem. A curved outline, three
@@ -142,25 +96,25 @@ window.stardrop = async function (root, back, audio) {
   ];
   const leaves = [
     [
-      [0, -0.582, -0.22, -0.995, -0.74, -0.991, -0.963, -0.685],
-      [0, -0.582, -0.345, -0.557, -0.675, -0.82, -0.963, -0.685],
+      [0, -0.57, -0.156, -1.082, -0.874, -1.09, -0.93, -0.566],
+      [0, -0.57, -0.423, -0.482, -0.81, -0.425, -0.93, -0.566],
     ],
     [
-      [0, -0.57, -0.128, -0.994, 0.153, -1.245, 0.49, -1.288],
-      [0, -0.57, 0.373, -0.69, 0.284, -1.01, 0.49, -1.288],
+      [0.02, -0.621, -0.276, -0.559, -0.212, -0.082, 0.058, -0.101],
+      [0.02, -0.621, 0.44, -0.564, 0.435, -0.18, 0.058, -0.101],
     ],
     [
-      [0, -0.576, 0.253, -0.981, 0.777, -0.875, 0.958, -0.595],
-      [0, -0.576, 0.447, -0.552, 0.596, -0.801, 0.958, -0.595],
+      [0.027, -0.57, 0.42, -0.963, 1.012, -0.792, 0.973, -0.273],
+      [0.027, -0.57, 0.37, -0.519, 0.856, -0.095, 0.973, -0.273],
     ],
   ];
   const seeds = [
     [-0.335, -0.178, 0.28],
-    [0.004, -0.224, 0.01],
+    [0.003, -0.009, 0.01],
     [0.381, -0.171, -0.22],
     [-0.49, 0.175, 0.36],
-    [-0.173, 0.163, 0.14],
-    [0.17, 0.156, -0.12],
+    [-0.174, 0.24, 0.14],
+    [0.17, 0.229, -0.12],
     [0.517, 0.119, -0.36],
     [-0.367, 0.463, 0.28],
     [-0.034, 0.477, -0.01],
@@ -222,9 +176,13 @@ window.stardrop = async function (root, back, audio) {
       const width = streak ? 0.046 * sqrt(sin(PI * t)) : 0.032;
       return [x + cos(a) * width * sqrt(u), y + sin(a) * width * sqrt(u), 0.19, 1.55, 4];
     }
+    if (q > 0.97) {
+      const [x, y] = bez([0, -0.599, 0.03, -0.92, 0.194, -1.137, 0.46, -1.246], t);
+      return [x + 0.03 * cos(a), y + 0.03 * sin(a), 0.04, 0.94, 1];
+    }
     const i = Math.floor(rand() * 3);
     const [first, second] = leaves[i],
-      edge = u < 0.392;
+      edge = u < 0.285;
     const [x1, y1] = bez(first, t),
       [x2, y2] = bez(second, t);
     const f = edge ? Math.round(rand()) : rand();
@@ -232,19 +190,20 @@ window.stardrop = async function (root, back, audio) {
     return [
       x1 + (x2 - x1) * f + spread * cos(a),
       y1 + (y2 - y1) * f + spread * sin(a),
-      0.06 + 0.09 * sin(PI * t),
-      edge ? 1.36 : i === 1 ? 0.98 : 0.74,
+      (i === 1 ? 0.54 : 0.035) + 0.13 * sin(PI * t),
+      edge ? 1.36 : 0.36 + 0.79 * (1 - f),
       1,
     ];
   }
-  function turnAt(t) {
-    return 0.185 * sin(1.37 * t - 1.26) - 0.025;
-  }
-  function tiltAt(t) {
-    return 0.244 + 0.084 * sin(t * 1.63 - 0.82);
-  }
-  function breath(t) {
-    return 1 + 0.021 * sin(3.13 * t) - 0.055 * Math.exp(-(((t - 4.11) * 4) ** 2));
+  const formedAt = 2.46,
+    beatAt = formedAt + 0.2,
+    releaseAt = beatAt + 1.26;
+  // The first crest coincides with the strongest transient in arrival.mp3.
+  // Give the second contraction a smaller, longer recovery.
+  function heartbeat(t) {
+    const lobe = (start, peak, end) =>
+      smooth((t - start) / (peak - start)) * (1 - smooth((t - peak) / (end - peak)));
+    return lobe(0, 0.16, 0.32) - 0.17 * lobe(0.18, 0.31, 0.405) + 0.52 * lobe(0.32, 0.456, 0.79);
   }
   const particle = Array.from({ length: N }, (_, j) => {
     const from = lead[Math.floor(rand() * lead.length)],
@@ -272,48 +231,39 @@ window.stardrop = async function (root, back, audio) {
       lift,
       start,
       rate: (4.75 + 2.65 * (1 - mass) + 0.86 * lift) * (wisp ? 0.76 : 1),
-      dx: 0,
-      dy: 0,
       lastX: 0,
       lastY: 0,
     };
   });
-  // A pressure front travels down through the fruit. Low-mass grains
-  // detach earlier. Neighbours in the same eddy inherit similar impulses.
-  function surface(p, t) {
-    const turn = turnAt(t),
-      side = p.x * cos(turn) - p.z * sin(turn),
-      z = p.x * sin(turn) + p.z * cos(turn);
-    const tilt = tiltAt(t),
-      dy = p.y * 0.98 + z * 0.056;
-    const scale = breath(t) / (1 - z * 0.094);
-    return [
-      (side * cos(tilt) - dy * sin(tilt)) * scale + 0.004 * cos(p.angle + 3 * t),
-      (side * sin(tilt) + dy * cos(tilt)) * scale + 0.004 * sin(p.angle + 3 * t) + sin(t * 3) * 0.02,
-    ];
-  }
-  // Assign landing points by angle, so neighbouring streams do not
-  // pass through one another on their way to the actual controls.
+  // Release the actual grains of the fruit, preserving their neighbourhoods.
+  // Close to the fruit the angular drag and pitch are the original swirl.
+  // Its outer reach is measured in screen diagonals, not fruit diameters.
   if (!back) {
-    const targets = particle.map((p) => p.to);
+    const targets = particle
+      .map((p) => ({ point: p.to, angle: (Math.atan2((p.to[1] - 0.506) * h, (p.to[0] - 0.5) * w) + T) % T }))
+      .sort((a, b) => a.angle - b.angle);
+    const yaw = -0.215 + 0.283 - 0.204 + 0.051,
+      tilt = 0.115 + 0.132 + 0.093 - 0.045;
     for (const p of particle) {
       const m = p.mass;
       const front = clamp(
         0.52 + 0.283 * p.y - 0.223 * p.x + 0.087 * sin(4 * p.z + driftSeed) + 0.045 * cos(7 * p.x - 4 * p.y),
       );
-      p.born = 3.91 + 0.78 * front + 0.29 * m * m + 0.044 * p.lag - (p.wisp ? 0.38 * p.r : 0);
-      const [x, y] = surface(p, p.born),
-        [px, py] = surface(p, p.born - 0.01);
-      p.dx = (x - px) * 100;
-      p.dy = (y - py) * 100;
+      p.leave = max(0, 0.58 * front + 0.2 * m * m + 0.044 * p.lag - (p.wisp ? 0.24 * p.r : 0));
+      const at = releaseAt + p.leave;
+      const side = p.x * cos(yaw) - p.z * sin(yaw),
+        z = p.x * sin(yaw) + p.z * cos(yaw);
+      const dy = p.y * 0.98 + z * 0.056,
+        scale = 0.951 / (1 - z * 0.094);
+      const x = (side * cos(tilt) - dy * sin(tilt)) * scale + 0.004 * cos(p.angle + at * 3);
+      const y =
+        (side * sin(tilt) + dy * cos(tilt)) * scale + 0.004 * sin(p.angle + at * 3) + sin(at * 3) * 0.02;
       const angle = Math.atan2(y, x),
-        r = sqrt(x * x + y * y);
+        r = Math.hypot(x, y);
       const stream = angle * 3 + 0.43 * sin(2 * angle) - 0.57;
       const jitter = (p.lag - 0.5) * (p.wisp ? 1.42 : 0.152);
       p.roll = angle;
       p.radius = r;
-      // Angular compression, not rigid-body rotation. Flow lines bunch up
-      // along three ridges, with more diffuse grains between them.
       const delta = Math.atan2(sin(stream), cos(stream) + 0.13) / 3;
       p.fold = delta * (p.wisp ? 0.22 : 0.975) + 0.14 * sin(2 * angle);
       p.pitch = 1.82 + 0.13 * sin(angle * 3 - r * 1.2);
@@ -321,16 +271,26 @@ window.stardrop = async function (root, back, audio) {
       p.speed =
         (0.32 + 2.3 * r ** 1.35) *
         (0.74 + 0.29 * cos(stream) - 0.28 * m + 0.11 * sin(angle * 2) + jitter * 0.3);
-      p.capture = 0.72 + 0.215 * r + 0.06 * m + 0.087 * p.lag;
       p.flux = jitter + 0.035 * sin(19 * angle - 13 * r);
-      const landing = p.radius + p.speed * 0.478;
-      p.order = (angle + 5.68 - p.fold - p.pitch * (landing - 0.78) + p.flux + T) % T;
+      const landing = r + p.speed * 0.558;
+      p.order = (angle + 5.96 - p.fold - p.pitch * (landing - 0.78) + p.flux + T) % T;
+      p.reach = min(1.36, 0.085 + 0.43 * landing + 0.28 * rand()) * (0.52 + 0.54 * rand());
     }
-    particle.sort((p, q) => p.order - q.order);
-    const sorted = targets
-      .map((pt) => [pt, (Math.atan2((pt[1] - 0.506) * h, (pt[0] - 0.5) * w) + T) % T])
-      .sort((a, b) => a[1] - b[1]);
-    for (let j = 0; j < N; j++) particle[j].to = sorted[j][0];
+    // Nearby grains go to nearby sectors of the desk. Send the grains for
+    // outer controls beyond the farthest corner before bringing them back.
+    particle.sort((a, b) => a.order - b.order);
+    for (let j = 0; j < N; j++) {
+      const p = particle[j];
+      p.to = targets[j].point;
+      p.depth = Math.hypot((p.to[0] - 0.5) * w, (p.to[1] - 0.506) * h) / (0.5 * Math.hypot(w, h));
+      const rim = smooth((p.depth - 0.45) / 0.29);
+      p.reach += rim * max(0, 1.045 + 0.2 * p.mass - p.reach);
+      p.gather = 1.84 + 0.55 * p.leave + 0.22 * p.lag + 0.13 * rim;
+      // Lock to the sampled pixel a fraction before the local mask arrives.
+      const finish = 3.035 + 0.945 * p.depth + 0.113 * p.mass;
+      p.settle = 1 / (finish - p.gather);
+      p.curl = 0.17 + 0.24 * p.lag;
+    }
   }
   const layer = document.createElement("canvas");
   layer.id = "passage";
@@ -413,66 +373,52 @@ window.stardrop = async function (root, back, audio) {
     }
   }
   fit();
-  // Synthesised glass strike and airy noise sweep. Respect the site's audio switch.
-  if (audio && audio.state === "running" && !back) {
-    const now = audio.currentTime;
-    for (const [at, f, d, vol] of [
-      [1.83, 696, 2.05, 0.042],
-      [1.846, 1403, 1.7, 0.018],
-      [1.95, 2150, 1.21, 0.009],
-      [4.13, 138, 1.11, 0.046],
-    ]) {
-      const osc = audio.createOscillator(),
-        gain = audio.createGain();
-      osc.connect(gain).connect(audio.destination);
-      let t = now + at;
-      osc.frequency.setValueAtTime(f, t);
-      osc.frequency.exponentialRampToValueAtTime(at > 2 ? 45 : f * 0.98, t + d);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(vol, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      osc.start(t);
-      osc.stop(t + d + 0.03);
-    }
-    const src = audio.createBufferSource(),
-      buf = audio.createBuffer(1, audio.sampleRate * 2.25, audio.sampleRate),
-      data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = rand() * 2 - 1;
-    src.buffer = buf;
-    const band = audio.createBiquadFilter(),
-      gain = audio.createGain();
-    band.type = "bandpass";
-    band.Q.value = 1;
-    band.frequency.setValueAtTime(150, now + 4.06);
-    band.frequency.exponentialRampToValueAtTime(4300, now + 5.18);
-    gain.gain.setValueAtTime(0, now + 4.06);
-    gain.gain.linearRampToValueAtTime(0.056, now + 4.89);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 6.22);
-    src.connect(band).connect(gain).connect(audio.destination);
-    src.start(now + 4.03);
-  }
-  let last = 0,
+  // The cue is tied to this animation clock, independent of load time.
+  let beatPlayed = false;
+  let started,
     time = 0;
   function frame(ms) {
     if (cw !== innerWidth || ch !== innerHeight) fit();
-    if (!last) last = ms;
-    time += Math.min(0.125, (ms - last) / 1000);
-    last = ms;
+    // Analytic paths need no physics substeps. Slow displays should skip
+    // missed frames, never stretch the intro beyond its intended duration.
+    started ??= ms;
+    time = max(0, (ms - started) * 0.001);
+    if (!back && !beatPlayed && time >= beatAt) {
+      beatPlayed = true;
+      // Even after a missed frame, show the whole beat with the cue.
+      started = ms - beatAt * 1000;
+      time = beatAt;
+      playBeat?.();
+    }
     const t = time;
     const out = smooth((t - (back ? 0.02 : 0.085)) / (back ? 0.33 : 0.42)),
-      enter = smooth((t - (back ? 1.03 : 6.95)) / (back ? 0.43 : 0.6));
+      enter = back ? smooth((t - 1.03) / 0.43) : 0;
     body.style.setProperty("--oldView", back ? enter : 1 - out);
-    root.style.opacity = back ? 1 - out : enter;
-    const turn = turnAt(t),
-      cy = cos(turn),
+    const diag = 0.5 * Math.hypot(cw, ch);
+    const burst = max(0, t - releaseAt);
+    const spin = 6.18 * (1 - Math.exp(-1.58 * max(0, burst - 0.11))) ** 2;
+    const crest = (burst - 3.32) / 0.96;
+    if (back) root.style.opacity = 1 - out;
+    else if (crest > -0.16) {
+      const tip = max(0, (crest + 0.115) * diag),
+        edge = max(0, (crest - 0.082) * diag);
+      root.style.maskImage =
+        "radial-gradient(circle at 50% 50.6%, #000 " + edge + "px, transparent " + tip + "px)";
+      root.style.opacity = 1;
+    }
+    const beat = t - beatAt,
+      pulse = heartbeat(beat);
+    const pull = smooth(t / formedAt),
+      follow = smooth((beat + 0.08) / 0.78);
+    const turn = -0.215 + 0.283 * pull - 0.204 * follow + 0.051 * smooth((beat - 0.64) / 0.52);
+    const tilt = 0.115 + 0.132 * pull + 0.093 * follow - 0.045 * smooth((beat - 0.6) / 0.55);
+    const cy = cos(turn),
       sy = sin(turn),
-      tilt = tiltAt(t),
       sn = sin(tilt),
       cs = cos(tilt);
-    const squash = breath(t),
-      space = dim * squash;
+    const space = dim * (0.963 + 0.037 * pull + 0.086 * pulse - 0.049 * smooth((beat - 1.025) / 0.235));
+    const lock = smooth((t - 1.8) / (formedAt - 1.8));
     let traces = N;
-    const spin = 6.18 * (1 - Math.exp(-1.58 * max(0, t - 4.02))) ** 2;
     if (!gl) ctx.clearRect(0, 0, cw, ch);
     const opacity = (0.08 + 0.92 * out) * (1 - enter);
     for (let i = 0; i < N; i++) {
@@ -489,70 +435,74 @@ window.stardrop = async function (root, back, audio) {
         y,
         power,
         glow = 0;
+      const age = back ? 0 : max(0, burst - p.leave);
       if (!back) {
-        const side = p.x * cy - p.z * sy,
-          z = p.x * sy + p.z * cy;
-        const perspective = space / (1 - z * 0.094);
-        const dy = p.y * 0.98 + z * 0.056;
         const ox = cw * 0.5,
           oy = ch * 0.506 + sin(t * 3) * dim * 0.02;
-        const sx = ox + (side * cs - dy * sn) * perspective,
-          syy = oy + (side * sn + dy * cs) * perspective;
-        // Unequal drag and delayed release break up the original outlines.
-        // The force bends a whole neighbourhood of grains together.
-        const elapsed = max(0, t - p.start),
-          q = p.rate * elapsed;
-        const free = (1 + q + q * q * 0.5) * Math.exp(-q);
-        const flow = 1 - free,
-          track = 4 * free * flow;
-        const arc = track * (0.36 + 0.34 * p.lift + 0.08 * m);
-        const breeze = dim * track * 0.19;
-        const scatter = (p.wisp ? 0.15 : 0.004) * dim * flow * (1 - smooth((t - 3.3) / 0.72));
-        const residual = dim * 0.004 * smooth((t - 3.3) / 0.72);
-        x =
-          sx +
-          (X - sx) * free -
-          (Y - oy) * arc +
-          breeze * sin(p.angle + elapsed * 3) +
-          (scatter + residual) * cos(p.angle + t * 3);
-        y =
-          syy +
-          (Y - syy) * free +
-          (X - ox) * arc +
-          breeze * cos(p.angle + elapsed * 3) +
-          (scatter + residual) * sin(p.angle + t * 3);
-        const shade = p.b * (0.81 + 0.23 * clamp(0.42 + 0.61 * z - 0.52 * side - 0.14 * p.y));
-        const lift = smooth((t - p.born) / 0.75);
-        const illuminate = flow * (1 - lift);
-        glow = illuminate;
-        if (p.leaf === 5) glow *= smooth((flow - 0.82) / 0.18) * (1 - smooth((t - p.born) / 0.3));
-        power = a[2] * (1 - flow) + shade * illuminate + lift * 0.59;
-        if (p.wisp) power *= 0.48;
-        if (t > p.born) {
-          // Tangential impulse integrated with exponential drag. Outer
-          // grains turn more slowly. The outgoing velocity survives release.
-          const age = (t - p.born) * 0.79,
-            dt = age * p.pulse,
-            decay = Math.exp(-dt);
-          const pulse = 1 - (1 + dt) * decay;
-          const span = age - (1 - Math.exp(-age * 8)) * 0.125;
+        if (age < 0.32) {
+          const lift = smooth(age / 0.32);
+          const side = p.x * cy - p.z * sy,
+            z = p.x * sy + p.z * cy;
+          const perspective = space / (1 - z * 0.094);
+          const dy = p.y * 0.98 + z * 0.056;
+          const sx = ox + (side * cs - dy * sn) * perspective,
+            syy = oy + (side * sn + dy * cs) * perspective;
+          // Unequal drag and delayed release break up the original outlines.
+          // The force bends a whole neighbourhood of grains together.
+          const elapsed = max(0, t - p.start),
+            q = p.rate * elapsed;
+          const free = (1 - lock) * (1 + q + q * q * 0.5) * Math.exp(-q);
+          const flow = 1 - free,
+            track = 4 * free * flow;
+          const arc = track * (0.36 + 0.34 * p.lift + 0.08 * m);
+          const breeze = dim * track * 0.19;
+          const scatter = (p.wisp ? 0.15 : 0.004) * dim * flow * (1 - lock);
+          const residual = dim * 0.004 * lock;
+          x =
+            sx +
+            (X - sx) * free -
+            (Y - oy) * arc +
+            breeze * sin(p.angle + elapsed * 3) +
+            (scatter + residual) * cos(p.angle + t * 3);
+          y =
+            syy +
+            (Y - syy) * free +
+            (X - ox) * arc +
+            breeze * cos(p.angle + elapsed * 3) +
+            (scatter + residual) * sin(p.angle + t * 3);
+          const shade = p.b * (0.81 + 0.23 * clamp(0.42 + 0.61 * z - 0.52 * side - 0.14 * p.y));
+          const illuminate = flow * (1 - lift);
+          glow = illuminate;
+          if (p.leaf === 5) glow *= smooth((flow - 0.82) / 0.18) * (1 - smooth(age / 0.17));
+          power = a[2] * (1 - flow) + shade * illuminate * (1 + 0.145 * pulse) + lift * 0.59;
+          if (p.wisp) power *= 0.48;
+        }
+        if (age > 0) {
+          const freeTime = age * 0.79,
+            dt = freeTime * p.pulse;
+          const impulse = 1 - (1 + dt) * Math.exp(-dt);
+          const span = freeTime - (1 - Math.exp(-freeTime * 8)) * 0.125;
           const flight = (1 - Math.exp(-span * 1.63)) * 0.614;
           const radial = p.radius + p.speed * flight;
           const shear =
-            spin - p.pitch * (radial - 0.78) - p.fold + p.flux + 0.07 * sin(radial * 5.3 + age * 4);
-          const curl = p.roll + shear * pulse;
-          const drift = (age * decay) / 0.79;
-          const q = dim * (1 + min(0.46, max(0, cw / ch - 1) * 0.49) * pulse);
-          const airborneX = cw * 0.5 + q * (radial * cos(curl) + p.dx * drift);
-          const airborneY = ch * 0.506 + dim * (radial * sin(curl) + p.dy * drift);
-          // A critically damped pull picks up the current velocity and
-          // captures each grain without breaking its path at the hand-off.
-          const dtCatch = max(0, age - p.capture);
-          const speed = (10.5 + 2.1 * (1 - m)) * dtCatch;
-          const free = (1 + speed + 0.5 * speed * speed) * Math.exp(-speed);
-          x = U + (airborneX - U) * free;
-          y = V + (airborneY - V) * free;
-          power = b[2] * (1 - free) + (0.84 * power + 0.13 * pulse) * free;
+            spin - p.pitch * (radial - 0.78) - p.fold + p.flux + 0.07 * sin(radial * 5.3 + freeTime * 4);
+          const angle = p.roll + shear * impulse;
+          // Let the vortex develop before it opens out across the viewport.
+          const spread = smooth((age - 0.28) / (p.gather - p.leave - 0.28));
+          const radius = dim * radial * (1 - spread) + diag * p.reach * spread;
+          const u = clamp((burst - p.gather) * p.settle);
+          const f = u * u * u * (10 + u * (6 * u - 15)),
+            arc = p.curl * 4 * f * (1 - f);
+          const px = cos(angle + arc) * radius,
+            py = sin(angle + arc) * radius;
+          const rx = U - ox,
+            ry = V - ch * 0.506;
+          x = ox + px * (1 - f) + (rx + ry * arc * 0.5) * f;
+          y = ch * 0.506 + py * (1 - f) + (ry - rx * arc * 0.5) * f;
+          const loose = 0.54 + 0.53 * m * m + 0.18 * impulse;
+          const brightness = age < 0.32 ? power + (loose - power) * smooth(age / 0.32) : loose;
+          power = (brightness * (1 - f) + b[2] * f) * (1 - smooth((crest - p.depth + 0.08) / 0.19));
+          power += 0.21 * Math.exp(-(((crest - p.depth) * 23) ** 2));
         }
       } else {
         const u = smooth((t - 0.13 * m) / (1.08 + 0.25 * r)),
@@ -562,12 +512,14 @@ window.stardrop = async function (root, back, audio) {
         power = b[2] + (a[2] - b[2]) * u;
       }
       const backing = p.leaf === 5 ? min(4.9, dim * (small ? 0.031 : 0.0215)) : 0;
+      const expansion = back ? 0 : smooth((age - 0.32) / 0.92) * (1 - smooth((burst - p.gather) * p.settle));
       const size =
-        (0.74 + 1.05 * r ** 3 + glow * (p.leaf === 3 ? 0.66 : 0.39 + backing)) * (small ? 0.9 : 1.02);
+        (0.74 + 1.05 * r ** 3 + glow * (p.leaf === 3 ? 0.66 : 0.39 + backing) + 0.46 * expansion) *
+        (small ? 0.9 : 1.02);
       const alpha = clamp(power * opacity * (0.55 + 0.47 * m));
       // Short exposure on the quicker grains, proportional to their
       // measured displacement. No trails at the point of rest.
-      if (!back && (t > p.born || t < 2.35) && p.lastX !== 0 && p.r > 0.62) {
+      if (!back && (t < 2.35 || (age > 0.04 && burst < 3.26)) && p.lastX !== 0 && p.r > 0.62) {
         const vx = x - p.lastX,
           vy = y - p.lastY,
           d2 = vx * vx + vy * vy;
@@ -606,7 +558,7 @@ window.stardrop = async function (root, back, audio) {
     }
     if (gl) {
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, coords);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, coords, 0, traces * 4);
       gl.drawArrays(gl.POINTS, 0, traces);
     }
   }
@@ -615,7 +567,8 @@ window.stardrop = async function (root, back, audio) {
       const draw = (ms) => {
         try {
           frame(ms);
-          if (time >= (back ? 1.48 : 7.56) || reduceMotion() || document.hidden) resolve();
+          if (time >= (back ? 1.48 : releaseAt + explosion.end + 0.12) || reduceMotion() || document.hidden)
+            resolve();
           else requestAnimationFrame(draw);
         } catch (err) {
           reject(err);
@@ -625,6 +578,7 @@ window.stardrop = async function (root, back, audio) {
     });
   } finally {
     layer.remove();
+    root.style.removeProperty("mask-image");
     if (gl) {
       gl.deleteBuffer(buf);
       gl.deleteProgram(program);
@@ -634,18 +588,19 @@ window.stardrop = async function (root, back, audio) {
   }
 };
 
-// Sample the newly selected label after the chooser has closed. Grains
-// leave the ink in reading order and settle into the visible score.
-window.scatterChoice = function (root, beat) {
+// Follow the pixels collected from the selected row before the list closes.
+window.scatterChoice = function (root, beat, source) {
   const { random: rand, sin, cos, min, max, hypot, PI } = Math;
   const w = innerWidth,
     h = innerHeight;
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-  const title = root.querySelector(beat ? "#st-beat span" : "#st-title");
-  const label = title.getBoundingClientRect();
-  const letters = dust.stencil(title, label, true);
+  const { label, letters } = source;
+  const bounds = root.querySelector(".grid").getBoundingClientRect();
   const cells = root.querySelectorAll(beat ? "[data-step][aria-pressed=true]" : ".block,.stem");
-  if (!cells.length || !letters.length) return;
+  if (!cells.length || !letters.length) {
+    source.remove();
+    return;
+  }
   const sheet = document.createElement("canvas");
   sheet.className = "noteDust";
   sheet.setAttribute("aria-hidden", "true");
@@ -653,55 +608,106 @@ window.scatterChoice = function (root, beat) {
   sheet.width = w * ratio;
   sheet.height = h * ratio;
   const g = sheet.getContext("2d");
-  if (!g) return;
+  if (!g) {
+    source.remove();
+    return;
+  }
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
   g.fillStyle = "#fff";
   const small = w < 741,
     threads = [],
     cohorts = [];
+  // Sort the landing wave by physical distance, even when a menu opens upwards.
+  const sx0 = label.x + label.width * 0.5,
+    sy0 = label.y + label.height * 0.5;
+  let shortest = Infinity,
+    longest = 0;
+  // The roll can extend far past the viewport. Allocate grains only for
+  // visible ink. Never send an intact note, pad or silhouette through space.
+  let area = 0;
+  const velocity = root.querySelector(".velClip")?.getBoundingClientRect();
   for (const node of cells) {
-    const r = node.getBoundingClientRect(),
+    const rect = node.getBoundingClientRect(),
       stem = node.classList.contains("stem");
-    const height = stem ? (r.height * parseFloat(node.style.getPropertyValue("--vel"))) / 100 : r.height;
-    const x = r.x + (stem ? 1 : 0),
-      y = r.bottom - height,
-      width = stem ? 3 : r.width;
-    if (x + width < 0 || x > w || y > h || r.bottom < 0 || !r.width) continue;
-    const order = 0.78 * (beat ? 1 - x / w : x / w) + (0.22 * y) / h;
-    const arrival = 1.025 + 0.365 * order;
-    const group = { node, arrival };
-    cohorts.push(group);
-    const bend = (beat ? -1 : 1) * (0.045 + 0.155 * sin(order * 4.7 + 0.65));
-    const turn = rand() * 2 * PI;
-    const count = stem ? 23 : min(beat ? 188 : 306, Math.round(54 + width * height * 0.124));
-    for (let i = 0; i < count; i++) {
-      const p = letters[Math.floor(rand() * letters.length)];
-      const sx = label.x + p.x,
-        sy = label.y + p.y;
-      const dx = x + width * rand() - sx,
-        dy = y + height * rand() - sy;
-      const mass = rand(),
-        phase = turn + (rand() - 0.5) * 3.1;
-      const drift = min(small ? 37 : 73, 14 + hypot(dx, dy) * 0.15) * (0.16 + 0.85 * rand() ** 2);
-      const delay = 0.17 + 0.133 * mass + 0.092 * order + 0.14 * p.u;
-      const dur = arrival - delay + 0.17 * (rand() - 0.54);
-      threads.push({
-        x: sx,
-        y: sy,
-        dx,
-        dy,
-        phase,
-        drift,
-        delay,
-        dur,
-        bend: bend + 0.096 * (mass - 0.5),
-        group,
-        size: 0.61 + 1.16 * rand() ** 2,
-        alpha: 0.28 + 0.44 * rand(),
-      });
-    }
+    const clip = stem && velocity ? velocity : bounds;
+    const top = stem
+      ? rect.bottom - (rect.height * parseFloat(node.style.getPropertyValue("--vel"))) / 100
+      : rect.y;
+    const x = max(0, clip.left, rect.left + (stem ? 2 : beat ? rect.width * 0.06 : 0));
+    const y = max(0, clip.top, top + (beat ? rect.height * 0.12 : 0));
+    const farX = min(w, clip.right, stem ? rect.left + 4 : rect.right - (beat ? rect.width * 0.06 : 0));
+    const farY = min(h, clip.bottom, rect.bottom - (beat ? rect.height * 0.12 : 0));
+    const width = farX - x,
+      height = farY - y;
+    if (!(width > 0 && height > 0)) continue;
+    const distance = hypot(x + width / 2 - sx0, y + height / 2 - sy0);
+    const ink = stem
+      ? 0.67
+      : beat
+        ? node.classList.contains("ghost")
+          ? 0.67
+          : 1
+        : parseFloat(node.style.getPropertyValue("--energy")) || 0.85;
+    cohorts.push({ node, stem, x, y, width, height, distance, ink, finish: 0, done: false });
+    area += width * height;
+    shortest = min(shortest, distance);
+    longest = max(longest, distance);
   }
-  if (!cohorts.length) return;
+  const grain = max(1.48, Math.sqrt(area / (small ? 3900 : 8400)));
+  let last = 0;
+  for (const group of cohorts) {
+    const { x, y, width, height, stem, distance } = group;
+    const order = (distance - shortest) / max(1, longest - shortest);
+    const anchor = 0.69 + 0.57 * order;
+    const columns = stem ? 1 : Math.ceil(width / grain),
+      rows = Math.ceil(height / (stem ? 1.6 : grain));
+    const unit = width / columns,
+      line = height / rows;
+    for (let iy = 0; iy < rows; iy++)
+      for (let ix = 0; ix < columns; ix++) {
+        // Independently time each grain. Its position inside a note has no
+        // bearing on when it lands, so holes fill throughout the note.
+        const p = letters[Math.floor(rand() * letters.length)];
+        const sx = label.x + p.x,
+          sy = label.y + p.y;
+        const left = x + ix * unit,
+          top = y + iy * line;
+        const dx = left + unit * (0.23 + rand() * 0.54) - sx;
+        const dy = top + line * (0.23 + rand() * 0.54) - sy;
+        const delay = 0.012 + 0.115 * rand() + 0.05 * p.u;
+        const arrival = anchor + 0.49 * (0.82 * rand() + 0.18 * rand());
+        group.finish = max(group.finish, arrival + 0.045);
+        const travel = hypot(dx, dy);
+        const drift = min(small ? 64 : 104, 19 + travel * 0.21) * (0.19 + 0.81 * rand());
+        // Streamlines follow neighbouring letters at release. The loose
+        // grains approach their own cells from slightly different angles.
+        threads.push({
+          x: sx,
+          y: sy,
+          dx,
+          dy,
+          left,
+          top,
+          unit,
+          line,
+          arrival,
+          delay,
+          inverse: 1 / (arrival - delay),
+          phase: rand() * PI * 2,
+          drift,
+          bend: (beat ? -1 : 1) * (0.1 + 0.085 * sin(p.u * 6 + p.v * 2.4) + (rand() - 0.5) * 0.21),
+          size: 0.52 + rand() ** 2 * 1.07,
+          alpha: 0.25 + rand() * 0.54,
+          tone: group.ink * (0.95 - 0.52 * rand() ** 5),
+          group,
+        });
+      }
+    last = max(last, group.finish);
+  }
+  if (!cohorts.length) {
+    source.remove();
+    return;
+  }
   root.append(sheet);
   let id,
     done = false;
@@ -710,9 +716,8 @@ window.scatterChoice = function (root, beat) {
     done = true;
     cancelAnimationFrame(id);
     sheet.remove();
-    title.style.removeProperty("opacity");
+    source.remove();
     for (const { node } of cohorts) {
-      node.style.removeProperty("--gathered");
       node.removeAttribute("data-arriving");
     }
   }
@@ -721,40 +726,45 @@ window.scatterChoice = function (root, beat) {
   function frame(ms) {
     const time = max(0, (ms - origin) * 0.001);
     if (
-      time > 1.67 ||
+      time >= last ||
       reduceMotion() ||
       document.hidden ||
-      !title.isConnected ||
+      !root.isConnected ||
       !cohorts[0].node.isConnected
     ) {
       end();
       return;
     }
     g.clearRect(0, 0, w, h);
-    const lift = smooth((time - 0.15) / 0.25) * (1 - smooth((time - 0.41) / 0.38));
-    title.style.opacity = 1 - lift * 0.66;
+    source.move(time);
     for (const group of cohorts) {
-      const progress = smooth((time - group.arrival + 0.09) / 0.29);
-      group.node.style.setProperty("--gathered", progress);
-      group.fog = 1 - progress;
+      if (group.done || time < group.finish) continue;
+      // Every cell already contains ink. Restore the editable DOM in place.
+      group.node.removeAttribute("data-arriving");
+      group.done = true;
     }
     for (const p of threads) {
-      if (p.group.fog === 0 || time <= p.delay - 0.08) continue;
-      const t = min(1, max(0, (time - p.delay) / p.dur));
-      const f = t * t * t * (10 + t * (6 * t - 15)),
+      if (p.group.done || time < p.delay - 0.08) continue;
+      if (time >= p.arrival) {
+        const fill = smooth((time - p.arrival) / 0.045);
+        const width = p.size + (p.unit + 0.28 - p.size) * fill;
+        const height = p.size + (p.line + 0.28 - p.size) * fill;
+        g.globalAlpha = p.tone;
+        g.fillRect(p.left + (p.unit - width) * 0.5, p.top + (p.line - height) * 0.5, width, height);
+        continue;
+      }
+      const t = max(0, (time - p.delay) * p.inverse);
+      const f = t * (0.62 + t * (1.76 - 1.38 * t)),
         arch = 4 * f * (1 - f);
-      const phase = p.phase + t * 5.6,
-        air = sin(PI * t) ** 2 * p.drift,
-        bend = p.bend * arch;
+      const phase = p.phase + 4.86 * t;
+      const air = sin(PI * t) * p.drift;
+      const bend = p.bend * arch;
       const x = p.x + f * p.dx - p.dy * bend + air * cos(phase);
-      const y = p.y + f * p.dy + p.dx * bend + air * sin(phase) - arch * (beat ? 8 : min(h * 0.062, 51));
+      const y = p.y + f * p.dy + p.dx * bend + air * sin(phase) - arch * (beat ? 10 : min(h * 0.067, 57));
       const emission = smooth((time - p.delay + 0.08) / 0.14);
-      g.globalAlpha = min(
-        1,
-        p.alpha * emission * p.group.fog * (beat ? 0.12 + 1.24 * smooth(t * 2.35) : 0.57 + 0.79 * f),
-      );
-      const size = p.size * (1 + 0.67 * f);
-      g.fillRect(x - size * 0.5, y - size * 0.5, size, size);
+      const strike = smooth((t - 0.85) / 0.15);
+      g.globalAlpha = emission * (p.alpha * (0.42 + 0.46 * f) * (1 - strike) + p.tone * strike);
+      g.fillRect(x - p.size * 0.5, y - p.size * 0.5, p.size, p.size);
     }
     id = requestAnimationFrame(frame);
   }
