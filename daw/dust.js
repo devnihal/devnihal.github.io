@@ -189,14 +189,17 @@ window.dawDust = function (root) {
     if (!node?.isConnected || node.hidden || reduceMotion()) return;
     const b = node.getBoundingClientRect();
     if (!b.width || !b.height) return;
-    const wave = kind === "osc";
+    const wave = kind === "osc",
+      dialog = kind === "dialog";
     const flight = transitions.get(node);
     // On a quick second tap, break up what has arrived so far.
     const partial = flight?.live && flight.progress < 0.72;
     const points = partial
       ? flight.live.filter((p) => p.visible).map((p) => ({ x: p.lastX, y: p.lastY, alpha: p.visible }))
-      : dawInk.sample(wave ? node.querySelector("svg.touchScope") || node : node, 2400);
-    if (!partial && !wave) menuGrains(points, b);
+      : dialog
+        ? captureInk(node)
+        : dawInk.sample(wave ? node.querySelector("svg.touchScope") || node : node, 2400);
+    if (!partial && !wave && !dialog) menuGrains(points, b);
     finish(node);
     if (!points.length) return;
     const sheet = document.createElement("canvas"),
@@ -230,10 +233,15 @@ window.dawDust = function (root) {
       p.delay = (wave ? 0.23 * (1 - u) : 0.16 * v) + r() * 0.11;
       p.vx = wave ? (r() - 0.5) * 32 : 26 * (u - 0.5) + (r() - 0.5) * 76;
       p.vy = wave ? 32 + r() * 36 : -(17 + r() * 68);
+      if (dialog) {
+        p.vx = (u - 0.5) * 94 + (r() - 0.5) * 63;
+        p.vy = -(18 + 68 * r());
+        p.delay = 0.1 * (1 - v) + r() * 0.17;
+      }
       p.curl = wave ? (b.top + b.height * 0.61 - p.y) * 0.64 : 10 * Math.sin(v * 10 + u * 4);
     }
     const tick = (now) => {
-      const t = (now - start) / (wave ? 690 : 480);
+      const t = (now - start) / (wave ? 690 : dialog ? 840 : 480);
       if (t >= 1 || !root.isConnected || reduceMotion() || document.hidden) {
         sheet.remove();
         exits.delete(task);
@@ -246,7 +254,7 @@ window.dawDust = function (root) {
         const side = wave ? Math.sin(Math.PI * a * 2) * 3 * a : p.curl * Math.sin(a * 3);
         const dy = wave ? p.curl * Math.sin(a * 2.8) + p.vy * u : p.vy * a * (1.5 - 0.5 * a);
         brush.globalAlpha = p.alpha * (1 - a) * (1 - a);
-        brush.fillRect(p.x + p.vx * u + side, p.y + dy, p.size, p.size);
+        brush.fillRect(p.x + p.vx * (dialog ? a * (2 - a) : u) + side, p.y + dy, p.size, p.size);
       }
       task.id = requestAnimationFrame(tick);
     };

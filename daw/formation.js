@@ -23,7 +23,7 @@ window.dawInk = (() => {
     g.lineCap = g.lineJoin = "round";
     const visible = (r) =>
       r.width && r.height && r.bottom > oy && r.top < oy + h && r.right > ox && r.left < ox + w;
-    const crop = (el) => el.closest(".grid,.rulerClip,.pitchClip,.velClip,.voiceDesk,.mixer,.keys");
+    const crop = (el) => el.closest(".grid,.rulerClip,.pitchClip,.velClip,.voiceDesk,.mixer,.keys,.partList");
     const clip = (el) => {
       const parent = crop(el);
       if (!parent) return;
@@ -63,7 +63,7 @@ window.dawInk = (() => {
         : panel.querySelectorAll(selector);
     // Tracks, tick marks and controls use screen-space measurements, including scroll offsets.
     for (const el of nested(
-      ".paper,.toneRow,.mini,.stem,.padHit,.block,.shadowNote,.playline,.dial,.meter,.channel,.miniWave i,.dot,.ivory,.sharp,.mast,.rail,#st-play,input,.freshScore,.freshActions",
+      ".paper,.toneRow,.mini,.stem,.padHit,.block,.shadowNote,.playline,.dial,.meter,.channel,.miniWave i,.dot,.ivory,.sharp,.mast,.rail,#st-play,input,.freshScore,.freshActions,.partList button",
     )) {
       const r = box(el);
       if (!visible(r)) continue;
@@ -73,7 +73,8 @@ window.dawInk = (() => {
         cy = y + H / 2;
       g.save();
       clip(el);
-      if (el.matches(".paper")) {
+      if (el.matches(".partList button")) stripe(x, y, W, 1, 0.13);
+      else if (el.matches(".paper")) {
         for (const prop of ["--step", "--quarter", "--bar"]) {
           const d = parseFloat(el.style.getPropertyValue(prop));
           if (!d) continue;
@@ -119,6 +120,13 @@ window.dawInk = (() => {
             arc(x + 5 + (W - 10) * v, cy, 2.6, 0.93, 4);
           }
         }
+      } else if (el.matches("input[type=text]")) {
+        stripe(x, r.bottom - 1, W, 1, 0.23);
+        const style = getComputedStyle(el);
+        const text = el.value || el.placeholder;
+        g.font = style.fontSize + " " + style.fontFamily;
+        g.globalAlpha = el.value ? 0.9 : 0.48;
+        g.fillText(text, x, cy + 5, W);
       } else if (el.matches("input[type=number]")) {
         g.globalAlpha = 0.86;
         typeset(getComputedStyle(el), el.value, r);

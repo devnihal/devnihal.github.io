@@ -237,6 +237,7 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
     );
   }
   // Weight the terrain by local contrast so particles trace the ridges in the photo.
+  const firstRidge = paths.length;
   const bounds = $(".world").getBoundingClientRect();
   const factor = Math.min(1, 560 / Math.max(w, h));
   pen.width = Math.ceil(w * factor);
@@ -283,9 +284,71 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
       );
     }
   }
+  const lastRidge = paths.length;
   // The continuous sky layer takes over at these same positions.
   for (const p of particles.slice(0, 275)) {
     place(p.u * w, p.v * h + sin(p.f * 100) * 6, 2.12, 0.1 + 0.6 * p.f ** 3, 0.5 + p.f * p.f * 1.5, 1);
+  }
+
+  // Keep the full-resolution photograph in place. Only the temporary
+  // cover is rasterised at the lower resolution used to sample the ridge.
+  const land = $(".land");
+  let cover, revealLand;
+  function prepareLand() {
+    if (lastRidge === firstRidge) return;
+    cover = document.createElement("canvas");
+    cover.className = "ridgeCover";
+    const cols = (cover.width = pen.width),
+      rows = (cover.height = pen.height);
+    const mask = cover.getContext("2d");
+    if (!mask) return;
+    const surface = mask.createImageData(cols, rows);
+    const rgba = surface.data;
+    const starts = new Float32Array(cols * rows);
+    // Use the matched flight times. A grain starts revealing the photo
+    // just before landing, when the last few pixels of drift remain.
+    const duration = 0.46;
+    const latest = explosion.end - duration - 0.06;
+    starts.fill(latest);
+    let earliest = latest;
+    for (let i = firstRidge; i < lastRidge; i++) {
+      const p = paths[i];
+      const x = Math.floor((p.dx + cx) * factor),
+        y = Math.floor((p.dy + cy) * factor);
+      const at = p.start + 0.9 / p.rate - 0.03;
+      earliest = Math.min(earliest, at);
+      // Overlap neighbouring deposits so the gaps fill with mist.
+      for (let v = Math.max(0, y - 10); v <= Math.min(rows - 1, y + 10); v++) {
+        for (let u = Math.max(0, x - 10); u <= Math.min(cols - 1, x + 10); u++) {
+          const k = v * cols + u;
+          const d2 = (u - x) ** 2 + (v - y) ** 2;
+          if (d2 <= 100) starts[k] = Math.min(starts[k], at + 0.05 * Math.sqrt(d2));
+        }
+      }
+    }
+    for (let i = 0; i < starts.length; i++) {
+      // Give detail on the bright crests a small lead over the valleys.
+      const j = 4 * i;
+      starts[i] = Math.min(latest, starts[i] + 0.22 * (0.5 - random()) + 0.065 * (0.5 - pixels[j] / 255));
+      rgba[j] = rgba[j + 1] = rgba[j + 2] = 2;
+      rgba[j + 3] = 255;
+    }
+    mask.putImageData(surface, 0, 0);
+    land.append(cover);
+    land.classList.add("resolving");
+    revealLand = (sec) => {
+      if (sec < earliest - 0.15) return;
+      if (sec >= latest + duration) {
+        cover.remove();
+        revealLand = null;
+        return;
+      }
+      for (let i = 0; i < starts.length; i++) {
+        const f = clamp((sec - starts[i]) / duration);
+        rgba[i * 4 + 3] = 255 * (1 - f * f * (3 - 2 * f));
+      }
+      mask.putImageData(surface, 0, 0);
+    };
   }
 
   let worker = null,
@@ -320,6 +383,7 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
       p.rate = 1 / (p.duration + 0.42 * Math.min(1, Math.hypot(x, y) / (1.55 * radius)));
     }
 
+    prepareLand();
     if (fieldGPU?.ok) fieldGPU.upload(paths);
   }
   try {
@@ -336,6 +400,7 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
   const streaks = paths.filter((p) => p.tail);
   function paint(sec, opacity) {
     if (!matched) routeGrains(matchHomeGrains(cloud));
+    revealLand?.(sec);
     const c = context;
     c.clearRect(0, 0, w, h);
     c.save();
@@ -391,6 +456,8 @@ function mapHome({ w, h, ox, oy, size, compact, particles, flare }) {
     clear() {
       matched = true;
       worker?.terminate();
+      cover?.remove();
+      land.classList.remove("resolving");
       context.clearRect(0, 0, w, h);
     },
   };

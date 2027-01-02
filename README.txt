@@ -82,7 +82,12 @@ to about a third of the grid width. Both rolls then scroll beneath the
 playhead. Switch Follow off or move horizontally to browse freely.
 Drag the overview to navigate the timeline and the side strip to move
 through pitches. Use the zoom buttons or Ctrl and scroll. Click the ruler
-to seek. Drag along the ruler to loop bars. Double-click to clear the loop.
+or drag the playhead to seek. Press Home to return to the start.
+Drag empty ruler space to loop a section. Double-click to clear the loop.
+Both rolls ease into scrolling. The playhead jumps back on a loop restart.
+Playback follows your full arrangement, including notes outside the view.
+To keep scrolling light, the editor draws the visible area and a small
+buffer. The overview always shows the full arrangement.
 Enable Count in under the three dots before recording for a four-beat lead-in.
 
 Layers
@@ -121,7 +126,14 @@ the playhead and works across layers. Arrow keys move the selection.
 Undo with Ctrl/Command Z. Shift plus the same shortcut redoes the change.
 
 Instruments
-Open the instrument name above the keyboard to choose among 60 sounds.
+Open the instrument name above the keyboard to choose among 61 sounds.
+Birch grand is an acoustic piano approximation with different harmonics
+across the keyboard and a brighter attack on harder strikes.
+In Synth, open Presets. Give your sound a name, then choose Save locally
+or Download. Saving locally adds your sound to My sounds on this device
+in this browser for this site. Download saves a portable .synth.json file.
+Choose Import preset to load a sound into your active layer. Save locally
+to keep a copy. A second click confirms replacing or deleting a sound.
 The six families are Keys, Bass, Leads, Pads, Plucks and Winds.
 Voice groups three oscillators, filter, envelope, LFO, mix and output.
 Play the piano to hear your active layer. Drag the filter graph to change
@@ -151,6 +163,24 @@ The disk icon opens the last draft, saves a snapshot in this browser
 or transfers the whole project as a .daw.json file. Export one layer
 or the full arrangement as MIDI, or render the stereo mix to WAV.
 MIDI stores notes. Keep the project file to retain sounds and effects.
+Use the disk icon and Import MIDI to open .mid and .midi files.
+Choose up to eight instrument parts and optionally channel 10 drums.
+Import sends the dialog lettering into the roll. Cancel or Escape
+scatters the lettering and keeps your current arrangement. Use Undo
+after importing to restore the previous session.
+
+The importer reads standard MIDI types 0 and 1 with beat-based timing.
+Each track and channel pair becomes one part. Acoustic grand piano
+maps to Birch grand. Instrument choices approximate the first program
+in each part. Note velocities transfer. Drums map to six lanes.
+Melody timing snaps to 1/64 with small offsets. Drums snap to 1/16.
+Octaves shift when pitches fall outside the 88-key range. The roll
+uses 4/4 lines and fits tempo changes to one tempo from 45 to 220 BPM.
+Sustain pedal, pitch bends and other controller changes are omitted.
+Import limits are 4 MB, 4,096 bars and 12,000 selected melodic notes.
+The reader accepts up to 65,536 note starts and 250,000 events.
+A project file keeps the sound settings. A MIDI file only carries
+performance data and program numbers.
 Select After hours or press Escape to return to the portfolio.
 
 Edit
@@ -172,6 +202,7 @@ daw/formation.js  Lettering, icon and control geometry for dust effects
 daw/dust.js       Panel transitions, note, drum, dial and menu effects
 daw/studio.js     Editor, transport and instrument controls
 daw/studio.css    Responsive DAW layout and cursor references
+daw/midi-reader.js  Local Standard MIDI File reader and part mapping
 daw/synth.js      Preset notes, Web Audio synthesis, drums, MIDI and WAV
 
 The inline SVG masks in index.html draw the signature. The crown

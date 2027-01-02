@@ -2,6 +2,41 @@
 "use strict";
 window.Instrument = (() => {
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  // Share one index between the arranger, keyboard and audio clock. Keys
+  // are the original arrays, so replacing a layer also drops its old cache.
+  const timeline = new WeakMap();
+  function indexNotes(notes) {
+    let item = timeline.get(notes);
+    if (item && item.sorted.length === notes.length) return item;
+    const sorted = notes.map((n, i) => ({ n, i })).sort((a, b) => a.n.t - b.n.t),
+      attacks = new Map();
+    let end = 0;
+    for (const e of sorted) {
+      const { n } = e;
+      // Prefix maxima also find long notes starting before the viewport.
+      e.end = end = Math.max(end, n.t + n.d);
+      if (!attacks.has(n.t)) attacks.set(n.t, []);
+      attacks.get(n.t).push(n);
+    }
+    item = { sorted, attacks };
+    timeline.set(notes, item);
+    return item;
+  }
+  function eachNote(notes, from, to, visit) {
+    const { sorted } = indexNotes(notes);
+    let lo = 0,
+      hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (sorted[mid].end <= from) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < sorted.length; i++) {
+      const { n, i: index } = sorted[i];
+      if (n.t > to) break;
+      if (n.t + n.d > from) visit(n, index);
+    }
+  }
   const tones = {
     "Air flute": ["flute", 0.084, 0.26, 0.74, 0.28, 4200, 0.69, 4, 13, 23, 12],
     Whistle: ["sine", 0.052, 0.17, 0.74, 0.16, 4900, 0.34, 1, 9, 17, 22],
@@ -24,6 +59,26 @@ window.Instrument = (() => {
   const banks = {
     Keys: {
       "Soft piano": null,
+      "Birch grand": [
+        "Soft piano",
+        {
+          wave: "grand",
+          attack: 0.005,
+          decay: 1.7,
+          sustain: 0.042,
+          release: 2.3,
+          cutoff: 8800,
+          resonance: 0.55,
+          detune: 3.8,
+          voices: 2,
+          width: 33,
+          delay: 0,
+          reverb: 21,
+          lowGain: 1.8,
+          fineA: 2.5,
+          drive: 3,
+        },
+      ],
       "Tine piano": null,
       "Felt piano": ["Soft piano", { attack: 0.016, cutoff: 1850, release: 0.31, highGain: -5, lowGain: 3 }],
       "Bright keys": ["Tine piano", { waveB: "bell", blend: 24, cutoff: 9300, decay: 0.91, chorus: 13 }],
@@ -592,6 +647,7 @@ window.Instrument = (() => {
     square: "Square",
     pulse: "Pulse",
     piano: "Piano",
+    grand: "Grand",
     flute: "Flute",
     tine: "Tines",
     nylon: "Nylon",
@@ -599,7 +655,22 @@ window.Instrument = (() => {
     vowel: "Vowel",
   };
   // Shared Fourier coefficients drive the scope and band-limited PeriodicWave.
+  // Broad register profiles measured from the reference. No recordings or
+  // note sequences are needed by this oscillator. The middle register also
+  // supplies a representative cycle for the edit preview.
+  const grandBody = [
+    [0.69, 0.52, 1, 0.24, 0.22, 0.15, 0.11, 0.08, 0.14, 0.32, 0.13, 0.17],
+    [1, 0.61, 0.87, 0.42, 0.16, 0.22, 0.37, 0.04, 0.16, 0.05],
+    [0.72, 1, 0.22, 0.19, 0.14, 0.09, 0.15, 0.02, 0.03, 0.08, 0.06],
+    [1, 0.58, 0.32, 0.15, 0.15, 0.08, 0.11, 0.02, 0.024],
+    [1, 0.79, 0.34, 0.12, 0.084, 0.048, 0.01],
+    [1, 0.19, 0.12, 0.06, 0.047, 0.04],
+    [1, 0.23, 0.034, 0.017, 0.005],
+  ];
+  const grandBand = (pitch) =>
+    pitch < 41 ? 0 : pitch < 48 ? 1 : pitch < 55 ? 2 : pitch < 65 ? 3 : pitch < 71 ? 4 : pitch < 77 ? 5 : 6;
   const partials = {
+    grand: grandBody[3],
     piano: [1, 0.305, 0.113, 0.047, 0.01],
     flute: [1, 0.12, 0.062, 0.02, 0.007],
     nylon: [1, 0.5, 0.26, 0.07, 0.145, 0.1, 0.02, 0.035],
@@ -636,6 +707,87 @@ window.Instrument = (() => {
   }
   const lane = (i) => (i === 0 ? 0 : i + 6);
   const channel = () => ({ level: 80, pan: 0, mute: false, solo: false });
+
+  // Keep the factory voice as the synthesis key. A user label is display-only.
+  const cleanName = (v) =>
+    typeof v === "string"
+      ? Array.from(
+          v
+            .normalize("NFC")
+            .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, " ")
+            .trim(),
+        )
+          .slice(0, 48)
+          .join("")
+      : "";
+  const num = (x, l, h, def = l) => (Number.isFinite(x) ? clamp(x, l, h) : def);
+  const limits = {
+    attack: [0.002, 2],
+    decay: [0.025, 2],
+    release: [0.035, 3],
+    sustain: [0, 1],
+    cutoff: [60, 18000],
+    resonance: [0.1, 12],
+    detune: [0, 42],
+    vibrato: [0, 48],
+    rate: [0.1, 16],
+    sweep: [0, 36],
+    feedback: [0, 75],
+    delaySteps: [0.5, 4],
+    chorusRate: [0.1, 6],
+    chorusDepth: [0, 12],
+    voices: [1, 5],
+    pitchA: [-24, 24],
+    pitchC: [-24, 24],
+    fineA: [-50, 50],
+    fineB: [-50, 50],
+    fineC: [-50, 50],
+    phaseA: [0, 360],
+    phaseC: [0, 360],
+    phase: [0, 360],
+    pitch: [-24, 24],
+    lowGain: [-12, 12],
+    midGain: [-12, 12],
+    highGain: [-12, 12],
+  };
+
+  function normalizePatch(a) {
+    if (typeof a?.name !== "string" || !Object.hasOwn(families, a.name)) throw Error("Unknown instrument");
+    const p = patch(a.name);
+    for (let k in p) if (typeof p[k] === "number") p[k] = num(a[k], ...(limits[k] || [0, 100]), p[k]);
+    for (let k of waveKeys) if (typeof a[k] === "string" && Object.hasOwn(waves, a[k])) p[k] = a[k];
+    if (waveKeys.every((k) => p[k] === "none")) p.wave = "sine";
+    p.mutedShape = p.mutedShape.map((v, i) => {
+      const shape = a.mutedShape?.[i];
+      return typeof shape === "string" && shape !== "none" && Object.hasOwn(waves, shape) ? shape : v;
+    });
+    if (["sine", "triangle", "square", "sawtooth"].includes(a.lfo)) p.lfo = a.lfo;
+    if (["lowpass", "highpass", "bandpass", "notch"].includes(a.filter)) p.filter = a.filter;
+    p.glide = !!a.glide;
+    p.voices = Math.round(p.voices);
+    for (const key of pitchKeys) p[key] = Math.round(p[key]);
+    if (![0.5, 1, 1.5, 2, 3, 4].includes(p.delaySteps)) p.delaySteps = 1.5;
+    if (cleanName(a.presetName)) p.presetName = cleanName(a.presetName);
+    return p;
+  }
+  // Only accept complete, versioned sound files. Project imports remain
+  // compatible with earlier versions missing newer controls.
+  function preset(data) {
+    if (data?.format !== "nihal.synth" || data.version !== 1) throw Error("Unknown preset");
+    const a = data.patch,
+      p = normalizePatch(a);
+    if (!p.presetName) throw Error("Missing name");
+    for (const key of Object.keys(p)) {
+      if (key === "presetName") continue;
+      if (
+        key === "mutedShape"
+          ? !Array.isArray(a[key]) || a[key].length !== 3 || p[key].some((w, i) => w !== a[key][i])
+          : p[key] !== a[key]
+      )
+        throw Error("Invalid preset parameter");
+    }
+    return { format: "nihal.synth", version: 1, patch: p };
+  }
   function normalize(data) {
     if (!data || ![0, 1, 2].includes(data.id) || !Number.isSafeInteger(data.bars) || data.bars < 1)
       throw Error("Invalid project");
@@ -651,7 +803,6 @@ window.Instrument = (() => {
       data.mix?.length !== list.length + 6
     )
       throw Error("Invalid channels");
-    const num = (x, l, h, def = l) => (Number.isFinite(x) ? clamp(x, l, h) : def);
     const step = (x) => Math.round(x * 4) / 4;
     s.bars = data.bars;
     s.bpm = Math.round(num(data.bpm, 45, 220, 110));
@@ -666,52 +817,10 @@ window.Instrument = (() => {
       solo: !!m.solo,
     }));
     s.active = Math.round(num(data.active, 0, list.length - 1));
-    const limits = {
-      attack: [0.002, 2],
-      decay: [0.025, 2],
-      release: [0.035, 3],
-      sustain: [0, 1],
-      cutoff: [60, 18000],
-      resonance: [0.1, 12],
-      detune: [0, 42],
-      vibrato: [0, 48],
-      rate: [0.1, 16],
-      sweep: [0, 36],
-      feedback: [0, 75],
-      delaySteps: [0.5, 4],
-      chorusRate: [0.1, 6],
-      chorusDepth: [0, 12],
-      voices: [1, 5],
-      pitchA: [-24, 24],
-      pitchC: [-24, 24],
-      fineA: [-50, 50],
-      fineB: [-50, 50],
-      fineC: [-50, 50],
-      phaseA: [0, 360],
-      phaseC: [0, 360],
-      phase: [0, 360],
-      pitch: [-24, 24],
-      lowGain: [-12, 12],
-      midGain: [-12, 12],
-      highGain: [-12, 12],
-    };
+    if (data.id === 2 && cleanName(data.title)) s.title = cleanName(data.title);
     s.layers = list.map((l) => {
-      if (!Array.isArray(l.notes) || !Object.hasOwn(families, l.patch.name)) throw Error("Invalid layer");
-      const p = patch(l.patch.name),
-        a = l.patch;
-      for (let k in p) if (typeof p[k] === "number") p[k] = num(a[k], ...(limits[k] || [0, 100]), p[k]);
-      for (let k of waveKeys) if (Object.hasOwn(waves, a[k])) p[k] = a[k];
-      if (waveKeys.every((k) => p[k] === "none")) p.wave = "sine";
-      p.mutedShape = p.mutedShape.map((v, i) => {
-        const shape = a.mutedShape?.[i];
-        return shape !== "none" && Object.hasOwn(waves, shape) ? shape : v;
-      });
-      if (["sine", "triangle", "square", "sawtooth"].includes(a.lfo)) p.lfo = a.lfo;
-      if (["lowpass", "highpass", "bandpass", "notch"].includes(a.filter)) p.filter = a.filter;
-      p.glide = !!a.glide;
-      p.voices = Math.round(p.voices);
-      for (const key of pitchKeys) p[key] = Math.round(p[key]);
-      if (![0.5, 1, 1.5, 2, 3, 4].includes(p.delaySteps)) p.delaySteps = 1.5;
+      if (!Array.isArray(l.notes)) throw Error("Invalid layer");
+      const p = normalizePatch(l.patch);
       return {
         patch: p,
         notes: l.notes.map((n) => {
@@ -912,7 +1021,7 @@ window.Instrument = (() => {
     let ev = [],
       track = [];
     const at = (pos, ...bytes) => ev.push([Math.round(120 * point(s, pos)), bytes]);
-    const label = str(s.title.replace(/[^ -~]/g, "?") + " | Mohammed Nihal");
+    const label = str(s.title.replace(/[^ -~]/g, "?") + (s.id === 2 ? "" : " | Mohammed Nihal"));
     at(0, 255, 3, ...vlq(label.length), ...label);
     at(0, 255, 81, 3, ...be(Math.round(60000000 / s.bpm), 3));
     at(0, 255, 88, 4, 4, 2, 24, 8);
@@ -926,6 +1035,7 @@ window.Instrument = (() => {
           sawtooth: 81,
           square: 80,
           piano: 0,
+          grand: 0,
           sine: 79,
           triangle: 80,
           flute: 73,
@@ -1050,15 +1160,18 @@ window.Instrument = (() => {
       active = new Set(),
       waveCache = new Map();
     const set = (p, v) => p.setTargetAtTime(v, c.currentTime, 0.016);
-    const wave = (name, phase) => {
-      let k = name + phase;
+    const wave = (name, phase, pitch, strike = false) => {
+      const band = name === "grand" ? grandBand(pitch) : -1;
+      const k = [name, phase, band, strike].join("/");
       if (!waveCache.has(k)) {
         const re = new Float32Array(97),
           im = new Float32Array(97);
         for (let h = 1; h < 97; h++) {
           const a = (2 * Math.PI * h * phase) / 360;
-          re[h] = coeff(name, h) * Math.sin(a);
-          im[h] = coeff(name, h) * Math.cos(a);
+          let amount = band < 0 ? coeff(name, h) : grandBody[band][h - 1] || 0;
+          if (strike) amount = h === 1 ? 0 : amount * (h - 1) ** 0.7 + (h <= 16 - band ? 0.09 / (h - 1) : 0);
+          re[h] = amount * Math.sin(a);
+          im[h] = amount * Math.cos(a);
         }
         if (waveCache.size > 70) waveCache.clear();
         waveCache.set(k, c.createPeriodicWave(re, im));
@@ -1232,7 +1345,9 @@ window.Instrument = (() => {
           const dest = f * 2 ** (cfg[pitchKeys[b]] / 12);
           o.frequency.value = dest;
           o.detune.value = pos * cfg.detune * 0.5 + cfg[fineKeys[b]];
-          o.setPeriodicWave(wave(shape === "none" ? "sine" : shape, cfg[phaseKeys[b]]));
+          const phase = cfg[phaseKeys[b]];
+          const pitch = p + cfg[pitchKeys[b]];
+          o.setPeriodicWave(wave(shape === "none" ? "sine" : shape, phase, pitch));
           if (cfg.glide && prev && t > prev.t && t - prev.t < 1.2) {
             o.frequency.setValueAtTime((dest * prev.freq) / f, t);
             o.frequency.exponentialRampToValueAtTime(dest, t + Math.min(0.115, (duration || 0.25) * 0.62));
@@ -1244,6 +1359,21 @@ window.Instrument = (() => {
             };
           o.start(t);
           a.srcs.push(o);
+          // A harder strike excites extra upper partials. They decay well
+          // before the strings, with a shorter ring at the top of the keyboard.
+          if (shape === "grand" && factor > 0) {
+            const ring = gain(0, vol),
+              hammer = connect(c.createOscillator(), ring);
+            hammer.setPeriodicWave(wave(shape, phase, pitch, true));
+            hammer.frequency.value = dest;
+            hammer.detune.value = o.detune.value + 3.5 + grandBand(pitch) * 0.8;
+            const strength = 0.08 + 0.46 * (v / 127) ** 2;
+            const fade = 0.57 - 0.051 * grandBand(pitch);
+            ring.gain.setValueAtTime(strength, t);
+            ring.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+            hammer.start(t);
+            a.srcs.push(hammer);
+          }
           os.push({ o, pos, vol, pan, b, shape, phase: cfg[phaseKeys[b]], pitch: cfg[pitchKeys[b]] });
         }
       }
@@ -1282,8 +1412,12 @@ window.Instrument = (() => {
               part.pitch = pitch;
             }
             change(vol.gain, weight(p, b) / voices ** 0.78);
-            if (shape !== "none" && (shape !== part.shape || phase !== part.phase)) {
-              o.setPeriodicWave(wave(shape, phase));
+            if (
+              shape !== "none" &&
+              (shape !== part.shape || phase !== part.phase || (shape === "grand" && part.register !== pitch))
+            ) {
+              o.setPeriodicWave(wave(shape, phase, p + pitch));
+              part.register = pitch;
               part.shape = shape;
               part.phase = phase;
             }
@@ -1354,20 +1488,10 @@ window.Instrument = (() => {
       osc.start(t);
       osc.stop(t + 0.05);
     }
-    const events = c.startRendering
-      ? s.layers.map((l) => {
-          const byTime = new Map();
-          for (const n of l.notes) {
-            if (!byTime.has(n.t)) byTime.set(n.t, []);
-            byTime.get(n.t).push(n);
-          }
-          return byTime;
-        })
-      : null;
     function step(k, t, limit = s.bars * 16) {
       s.layers.forEach((l, i) => {
         if (!enabled(s, lane(i))) return;
-        for (const n of events ? events[i].get(k) || [] : l.notes)
+        for (const n of indexNotes(l.notes).attacks.get(k) || [])
           if (n.t === k && n.t < limit)
             key(
               n.p,
@@ -1382,6 +1506,22 @@ window.Instrument = (() => {
           if (a[k] && enabled(s, i + 1)) drum(i + 1, t, a[k]);
         });
     }
+    function resumePhrase(from, at, limit) {
+      for (const [i, layer] of s.layers.entries()) {
+        if (!enabled(s, lane(i))) continue;
+        const patch = layer.patch;
+        for (const n of layer.notes) {
+          const until = Math.min(limit, n.t + n.d);
+          if (n.t >= from || until <= from) continue;
+          const remaining = seconds(s, until) - seconds(s, from);
+          if (remaining < 0.012) continue;
+          const elapsed = seconds(s, from) - seconds(s, n.t);
+          const energy =
+            Math.max(0.001, patch.sustain) ** clamp((elapsed - patch.attack) / patch.decay, 0, 1);
+          key(n.p, at, n.v * energy, remaining, i);
+        }
+      }
+    }
     function silence() {
       previous.length = 0;
       for (let v of active) v.kill();
@@ -1395,7 +1535,7 @@ window.Instrument = (() => {
         parts.forEach((p) => p.dispose());
       }, 90);
     }
-    return { update, key, drum, meter, lanes, step, silence, close, tick };
+    return { update, key, drum, meter, lanes, step, resumePhrase, silence, close, tick };
   }
   async function bounce(s) {
     const rate = 44100,
@@ -1410,11 +1550,17 @@ window.Instrument = (() => {
     return wav(await ctx.startRendering());
   }
   return {
+    eachNote,
+    invalidateNotes(notes) {
+      timeline.delete(notes);
+    },
     blankTitle,
     layer,
     lane,
     channel,
     normalize,
+    cleanName,
+    preset,
     waves,
     waveValue,
     weight,

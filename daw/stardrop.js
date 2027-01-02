@@ -833,7 +833,9 @@ window.scatterChoice = function (root, beat, source) {
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   const { label, letters } = source;
   const bounds = root.querySelector(".grid").getBoundingClientRect();
-  const cells = root.querySelectorAll(beat ? "[data-step][aria-pressed=true]" : ".block,.stem");
+  const cells = root.querySelectorAll(
+    beat ? "[data-step][aria-pressed=true]" : source.dialog ? ".block,.stem,.shadowNote" : ".block,.stem",
+  );
   if (!cells.length || !letters.length) {
     source.remove();
     return;
@@ -862,8 +864,17 @@ window.scatterChoice = function (root, beat, source) {
   // The roll can extend far past the viewport. Allocate grains only for
   // visible ink. Never send an intact note, pad or silhouette through space.
   let area = 0;
+  const origins = new Map();
   const velocity = root.querySelector(".velClip")?.getBoundingClientRect();
   for (const node of cells) {
+    if (source.dialog) {
+      // Nearly all notes in a long file are offscreen. Cull using inline
+      // roll-space geometry before measuring any of their screen rectangles.
+      const parent = node.parentElement;
+      if (!origins.has(parent)) origins.set(parent, parent.getBoundingClientRect().left);
+      const left = origins.get(parent) + parseFloat(node.style.left);
+      if (left > bounds.right || left + (parseFloat(node.style.width) || 12) < bounds.left) continue;
+    }
     const rect = node.getBoundingClientRect(),
       stem = node.classList.contains("stem");
     const clip = stem && velocity ? velocity : bounds;
@@ -878,19 +889,23 @@ window.scatterChoice = function (root, beat, source) {
       height = farY - y;
     if (!(width > 0 && height > 0)) continue;
     const distance = hypot(x + width / 2 - sx0, y + height / 2 - sy0);
-    const ink = stem
-      ? 0.67
-      : beat
-        ? node.classList.contains("ghost")
-          ? 0.67
-          : 1
-        : parseFloat(node.style.getPropertyValue("--energy")) || 0.85;
+    const ink = node.classList.contains("shadowNote")
+      ? 0.19
+      : stem
+        ? 0.67
+        : beat
+          ? node.classList.contains("ghost")
+            ? 0.67
+            : 1
+          : parseFloat(node.style.getPropertyValue("--energy")) || 0.85;
     cohorts.push({ node, stem, x, y, width, height, distance, ink, finish: 0, done: false });
     area += width * height;
     shortest = min(shortest, distance);
     longest = max(longest, distance);
   }
-  const grain = max(1.48, Math.sqrt(area / (small ? 3900 : 8400)));
+  const grain = max(source.dialog ? 0.64 : 1.48, Math.sqrt(area / (small ? 3900 : 8400)));
+  // A dialog is a large source. Even a one-note file should break up the
+  // whole caption and both controls. Use a finer sampling for sparse scores.
   let last = 0;
   for (const group of cohorts) {
     const { x, y, width, height, stem, distance } = group;
@@ -911,7 +926,9 @@ window.scatterChoice = function (root, beat, source) {
           top = y + iy * line;
         const dx = left + unit * (0.23 + rand() * 0.54) - sx;
         const dy = top + line * (0.23 + rand() * 0.54) - sy;
-        const delay = 0.012 + 0.115 * rand() + 0.05 * p.u;
+        const delay = source.dialog
+          ? 0.012 + 0.14 * rand() + 0.095 * (1 - p.v)
+          : 0.012 + 0.115 * rand() + 0.05 * p.u;
         const arrival = anchor + 0.59 * (0.82 * rand() + 0.18 * rand());
         group.finish = max(group.finish, arrival + 0.24);
         const travel = hypot(dx, dy);
@@ -940,6 +957,36 @@ window.scatterChoice = function (root, beat, source) {
         });
       }
     last = max(last, group.finish);
+  }
+  if (source.dialog && threads.length) {
+    const count = threads.length;
+    // Fold oversupply into existing cells, instead of abruptly losing
+    // half the type when a short score accepts fewer grains than the card.
+    const needed = min(letters.length, small ? 3100 : 6300);
+    while (threads.length < needed) {
+      const target = threads[Math.floor(rand() * count)];
+      const t = { ...target, delay: target.delay * 0.86, phase: rand() * PI * 2, extra: true };
+      t.inverse = 1 / (t.arrival - t.delay);
+      threads.push(t);
+    }
+    const order = threads.slice().sort((a, b) => a.left - b.left);
+    const pixels = letters
+      .map((p) => ({ ...p, sort: p.u + 0.18 * (rand() - 0.5) }))
+      .sort((a, b) => a.sort - b.sort);
+    // Couple neighbouring ink to neighbouring notes while preserving irregular turbulence.
+    for (let i = 0; i < order.length; i++) {
+      const part = order[i],
+        p = pixels[Math.floor(((i + rand()) * pixels.length) / order.length)];
+      const x = label.x + p.x,
+        y = label.y + p.y;
+      part.dx += part.x - x;
+      part.dy += part.y - y;
+      part.x = x;
+      part.y = y;
+      part.startInk = p.alpha;
+      part.delay = 0.015 + 0.135 * rand() + 0.095 * (1 - p.v);
+      part.inverse = 1 / (part.arrival - part.delay);
+    }
   }
   if (!cohorts.length) {
     source.remove();
@@ -974,7 +1021,7 @@ window.scatterChoice = function (root, beat, source) {
       return;
     }
     g.clearRect(0, 0, w, h);
-    source.move(time);
+    source.move?.(time);
     for (const group of cohorts) {
       if (group.done) continue;
       // The grains lose density as the real note picks up its texture.
@@ -988,7 +1035,8 @@ window.scatterChoice = function (root, beat, source) {
       }
     }
     for (const p of threads) {
-      if (p.group.done || time < p.delay - 0.08) continue;
+      if (p.group.done || (!source.dialog && time < p.delay - 0.08)) continue;
+      if (p.extra && time >= p.arrival) continue;
       if (time >= p.arrival) {
         const fill = smooth((time - p.arrival) / 0.17);
         const width = p.size + (p.unit * 0.92 - p.size) * fill;
@@ -1009,6 +1057,13 @@ window.scatterChoice = function (root, beat, source) {
       const strike = smooth((t - 0.85) / 0.15);
       g.globalAlpha =
         emission * (1 - p.group.inkIn) * (p.alpha * (0.42 + 0.46 * f) * (1 - strike) + p.tone * strike);
+      if (source.dialog) {
+        const released = smooth(t * 5);
+        const start = p.startInk * (1 - released);
+        g.globalAlpha =
+          min(1, start + released * g.globalAlpha * (1 + 0.65 * sin(PI * t))) *
+          (p.extra ? 1 - smooth((t - 0.64) / 0.36) : 1);
+      }
       g.fillRect(x - p.size * 0.5, y - p.size * 0.5, p.size, p.size);
     }
     id = requestAnimationFrame(frame);

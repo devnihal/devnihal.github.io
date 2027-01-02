@@ -1061,8 +1061,24 @@ body.instant * {
 .opening.forming :is(.land, .shade, header, footer, #stage, #sky) {
   animation: none !important;
   visibility: visible !important;
+  opacity: 1 !important;
+  transition: none !important;
+}
+/* The dust reveals the photo locally. Keep the live mist and traveller
+   on the sky clock, with the same fallback if photo pixels are unavailable. */
+.opening.forming :is(.land:not(.resolving), header, footer, #stage, #sky, .resolving #air, .resolving #traveller) {
   opacity: var(--inkReady, 0) !important;
   transition: none !important;
+}
+.ridgeCover {
+  display: none;
+}
+.opening .ridgeCover {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .opening.forming #sky {
   z-index: auto;

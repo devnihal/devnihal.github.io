@@ -8,6 +8,9 @@ window.buildInstrument = function (root, exit, instrumentContext) {
   const on = (el, type, cb, options = {}) =>
     el.addEventListener(type, cb, { signal: life.signal, ...options });
   const paths = {
+    import: "M12 15V3M7 8L12 3L17 8M4 16V21H20V16",
+    check: "M4 12L10 18L21 6",
+    library: "M4 4V20M9 4V20M13 5L16 4L21 19L18 20Z",
     exit: "M5 5L19 19M19 5L5 19",
     play: "M6 4L20 12L6 20Z",
     pause: "M6 4H10V20H6ZM14 4H18V20H14Z",
@@ -254,9 +257,17 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     rangeStart = rangeEnd = 0;
     head = 0;
     viewStart = 0;
-    viewPitch = notes().length
-      ? Math.round((Math.min(...notes().map((n) => n.p)) + Math.max(...notes().map((n) => n.p))) / 2)
-      : 60;
+    const centerOnStart = source.id === 2 && source.title !== I.blankTitle;
+    const first = centerOnStart && notes().length ? notes().reduce((t, n) => Math.min(t, n.t), Infinity) : 0;
+    if (first >= 12) viewStart = first - 1;
+    let low = 109,
+      high = 20;
+    for (const n of notes()) {
+      if (centerOnStart && n.t >= first + 12) continue;
+      low = Math.min(low, n.p);
+      high = Math.max(high, n.p);
+    }
+    viewPitch = high >= low ? Math.round((low + high) / 2) : 60;
     oct = s.id === 1 || mobile() ? 4 : 3;
     if (rack) {
       rack.close();
@@ -272,7 +283,6 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     auto();
   }
   function syncLayer() {
-    const name = active().patch.name;
     $(".layerPick").innerHTML = select(
       "layer",
       "Active layer",
@@ -280,7 +290,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       s.active,
     );
     el("add").disabled = s.layers.length >= 8;
-    el("tone").querySelector("span").textContent = el("tone").value = name;
+    toneLabel();
     change("layer", (v) => switchLayer(+v));
     if (ready) fx.form($(".soundname"), null, "detail");
   }
@@ -324,8 +334,9 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     message("Layer " + s.layers.length + " added");
   });
   function songNames() {
-    if (s.id === 2) s.title = I.blankTitle;
+    el("title").classList.toggle("fileTitle", s.id === 2 && s.title !== I.blankTitle);
     el("song").value = s.id;
+    el("song").dataset.tip = el("title").classList.contains("fileTitle") ? s.title : "Choose a melody";
     el("title").textContent = s.title;
     el("maker").textContent = s.id === 2 ? "DAW" : "By Nihal";
     if (ready) fx.form($(".identity"));
@@ -359,7 +370,12 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     const node = e.target.closest("[data-tip]");
     if (node === hovering) return;
     hideTip();
-    if (!node || node.disabled || node.querySelector("span")?.textContent === node.dataset.tip) return;
+    if (
+      !node ||
+      node.disabled ||
+      (node.querySelector("span")?.textContent === node.dataset.tip && !node.querySelector(".fileTitle"))
+    )
+      return;
     hovering = node;
     tipID = setTimeout(() => {
       if (!node.isConnected || !node.matches(":hover") || trigger || !pop.hidden) return;
@@ -394,9 +410,9 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     trigger.setAttribute("aria-activedescendant", current.id);
     const bar = list.querySelector(".familyBar");
     if (bar) {
-      const family = I.families[choices.tone[focusKey][0]];
+      const family = familyOf(choices.tone[focusKey][0]);
       for (const btn of bar.children) btn.setAttribute("aria-pressed", btn.dataset.family === family);
-      opts.forEach((a, i) => (a.hidden = I.families[choices.tone[i][0]] !== family));
+      opts.forEach((a, i) => (a.hidden = familyOf(choices.tone[i][0]) !== family));
     }
     const top = bar?.offsetHeight || 0;
     if (current.offsetTop - top < list.scrollTop) list.scrollTop = current.offsetTop - top;
@@ -423,8 +439,12 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     hidePop();
     if (same) return;
     trigger = b;
-    const kind = b.dataset.choice,
-      arr = choices[kind];
+    const kind = b.dataset.choice;
+    if (kind === "tone") {
+      choices.tone = Object.keys(I.families).map((name) => [name, name]);
+      for (const entry of presetBank()) choices.tone.push([presetKey(entry), entry.patch.presetName]);
+    }
+    const arr = choices[kind];
     b.focus({ preventScroll: true });
     b.setAttribute("aria-expanded", "true");
     b.setAttribute("aria-controls", list.id);
@@ -447,7 +467,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
           '">' +
           (kind === "song" ? (i === 2 ? glyph("plus") : wave) : "") +
           "<span>" +
-          label +
+          (kind === "tone" ? "" : label) +
           "</span>" +
           (kind === "song" && i !== 2 ? "<small>" + (i ? "92" : "130") + " BPM</small>" : "") +
           '<i class="dot"></i></button>',
@@ -456,7 +476,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     if (kind === "tone") {
       const bar = document.createElement("div");
       bar.className = "familyBar";
-      for (const family of new Set(Object.values(I.families))) {
+      for (const family of new Set(arr.map(([name]) => familyOf(name)))) {
         const group = document.createElement("button");
         group.type = "button";
         group.textContent = family;
@@ -467,15 +487,19 @@ window.buildInstrument = function (root, exit, instrumentContext) {
           const origin = originOf(group, e);
           if (group.getAttribute("aria-pressed") === "true") return;
           list.scrollTop = 0;
-          focusChoice(arr.findIndex(([name]) => I.families[name] === family));
+          focusChoice(arr.findIndex(([name]) => familyOf(name) === family));
           fx.unfold(list, origin);
         };
         bar.append(group);
       }
       list.prepend(bar);
-      list
-        .querySelectorAll("[role=option]")
-        .forEach((o, i) => (o.hidden = I.families[arr[i][0]] !== I.families[b.value]));
+      const selectedFamily = arr.some(([value]) => value === b.value)
+        ? familyOf(b.value)
+        : familyOf(active().patch.name);
+      list.querySelectorAll("[role=option]").forEach((o, i) => {
+        o.querySelector("span").textContent = arr[i][1];
+        o.hidden = familyOf(arr[i][0]) !== selectedFamily;
+      });
     }
     const r = b.getBoundingClientRect(),
       width = window.innerWidth,
@@ -593,7 +617,9 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     pop.dataset.origin = id;
     pop.innerHTML = html;
     pop.hidden = false;
+    pop.scrollTop = 0;
     pop.querySelector("button")?.focus({ preventScroll: true });
+    if (id === "presets") return;
     fx.unfold(pop, originOf(el(id), event));
   }
   function hidePop() {
@@ -680,11 +706,15 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     fx.unfold($(".freshCard"));
     const close = () => {
       fx.finish($(".freshCard"));
-      panel.remove();
+      removeVeil(panel);
       $(".desk").inert = false;
       el("song").focus({ preventScroll: true });
     };
-    click("cancel", close);
+    function cancelFresh() {
+      fx.scatter($(".freshCard"), "dialog");
+      close();
+    }
+    click("cancel", cancelFresh);
     click("clear", () => {
       close();
       loadSong(I.song(), true);
@@ -692,7 +722,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     panel.onkeydown = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        close();
+        cancelFresh();
       }
       if (e.key === "Tab") {
         e.preventDefault();
@@ -709,24 +739,168 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         "<h3>Playing the DAW</h3><p>Choose a title to replace the song. Undo brings the previous one back. Use + beside the layer name to add an instrument. Onion skin shows the other layers in grey.</p>" +
         "<p>Draw or paint notes. Drag Blade across notes to split each one at the marked time. Cuts use 1/64 divisions. Right-drag to erase. With Select, drag a box around notes. Use Shift to add to a selection. Drag a note edge to change length. Pull a stem below the grid to change velocity.</p>" +
         "<p>Ctrl or ⌘ with A, C, X, V and D selects all, copies, cuts, pastes at the playhead and duplicates. Find the same commands under the three dots.</p>" +
-        "<p>Drag the overview or side strip to move. Zoom with the lens controls or Ctrl and scroll. Draw in the dimmed area to add four bars. Tap the ruler to seek. Drag across the ruler to set a loop. Double tap to clear.</p>" +
+        "<p>Drag the overview or side strip to move. Zoom with the lens controls or Ctrl and scroll. Draw in the dimmed area to add four bars. Tap the ruler or drag the playhead to seek. Press Home to return to the start. Drag the ruler to loop a section. Double tap to clear.</p>" +
         "<p>In Synth, drag the filter graph to change cutoff and resonance. Drag Wave mix sideways for A/B and up for C. Click an oscillator label to switch the voice on or off. Output shows the master or selected layer. Play the keyboard to hear the active layer. Double-click a knob to reset the value.</p>" +
         "<p>Space plays or pauses. Follow scrolls the roll once the playhead reaches a third of the view. Drag BPM vertically, or type a value. Use Z X C V B N M and Q W E R T Y U to play. The keys above play sharps.</p>" +
-        "<p>Use the disk to save a snapshot, download a project or reopen one. Export a MIDI file for notes or WAV for sound.</p></div>",
+        "<p>In Synth, choose Presets to name your sound. Save locally adds a copy to My sounds. Download a .synth.json file to import on another device.</p><p>Use the disk to save or open projects and import .mid or .midi files. Select up to eight instrument parts plus drums. MIDI carries notes and timing. Use a project file to keep exact sounds and effects.</p></div>",
     ),
   );
   pop.onclick = (e) => {
-    if (e.target.closest("#st-dismiss")) hidePop();
+    if (e.target.closest("#st-dismiss")) {
+      hidePop();
+      el(pop.dataset.origin)?.focus({ preventScroll: true });
+    }
   };
   function download(data, type, ext, name = s.title) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([data], { type }));
-    a.download = name.replaceAll(" ", "-") + ext;
+    a.download = name.replace(/[<>:"/\\|?*\s]+/g, "-").replace(/^\.+/, "") + ext;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
+  function chooseFile(midiOnly) {
+    const file = document.createElement("input");
+    file.type = "file";
+    file.accept = ".mid,.midi,audio/midi,audio/x-midi" + (midiOnly ? "" : ",.json,application/json");
+    file.onchange = async () => {
+      const f = file.files[0];
+      if (!f) return;
+      const midi = midiOnly || /\.midi?$/i.test(f.name) || /^audio\/(x-)?midi$/i.test(f.type);
+      if (f.size > (midi ? 4 : 32) * 1024 * 1024)
+        return message(midi ? "Choose a MIDI file up to 4 MB" : "Choose a project up to 32 MB");
+      try {
+        if (midi) {
+          const [{ readMidi }, bytes] = await Promise.all([import("./midi-reader.js"), f.arrayBuffer()]);
+          if (!disposed) reviewFile(readMidi(bytes, f.name, I));
+        } else {
+          const data = I.normalize(JSON.parse(await f.text()));
+          if (!disposed) reviewFile(data, true);
+        }
+      } catch (error) {
+        if (!disposed)
+          message(
+            midi
+              ? error.name === "Error"
+                ? error.message
+                : "Unable to read this MIDI file"
+              : "Choose a DAW project file",
+          );
+      }
+    };
+    file.click();
+    hidePop();
+  }
+  function reviewFile(midi, projectFile = false) {
+    if ($(".freshVeil")) return;
+    hidePop();
+    dismiss();
+    releaseAll();
+    const panel = document.createElement("div");
+    panel.className = "freshVeil";
+    panel.innerHTML =
+      '<section class="freshCard midiReview" role="dialog" aria-modal="true" aria-labelledby="midi-title">' +
+      '<div class="fileMeta">' +
+      (projectFile ? "Open project" : "Import MIDI") +
+      '</div><h3 id="midi-title"></h3><div class="fileMeta">' +
+      midi.bars +
+      (midi.bars === 1 ? " bar" : " bars") +
+      " · " +
+      midi.bpm +
+      ' BPM</div><div class="partList" role="group" aria-label="Tracks to import"></div>' +
+      '<div class="fileStatus" role="status"></div><p></p><div class="freshActions">' +
+      btn("cancelImport", "Cancel import", null, "Cancel") +
+      btn(
+        "confirmImport",
+        projectFile ? "Open this project" : "Import selected tracks",
+        null,
+        projectFile ? "Open" : "Import",
+      ) +
+      "</div></section>";
+    root.append(panel);
+    const card = $(".midiReview"),
+      parts = $(".partList"),
+      warning = $(".fileStatus");
+    $("#midi-title").textContent = midi.title;
+    const replaceNotice = "Replaces the arrangement. Undo restores your work.";
+    card.querySelector("p").textContent = projectFile
+      ? midi.layers.length +
+        " instrument " +
+        (midi.layers.length === 1 ? "layer. " : "layers. ") +
+        replaceNotice
+      : replaceNotice + " Notes snap to 1/64, drums to 1/16. " + midi.warnings.join(" ");
+    parts.hidden = projectFile;
+    function part(label, meta, on) {
+      const b = document.createElement("button");
+      b.innerHTML = glyph("check") + "<span></span><small></small>";
+      b.querySelector("span").textContent = label;
+      b.lastChild.textContent = meta;
+      b.setAttribute("aria-pressed", on);
+      b.onclick = () => {
+        b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+        update();
+      };
+      parts.append(b);
+      return b;
+    }
+    const rows = projectFile ? [] : midi.groups.map((g, i) => part(g.label, g.sound, i < 8));
+    const drums = midi.drumHits ? part("Drums · Ch 10", midi.drumHits + " hits", true) : null;
+    const picked = (node) => node?.getAttribute("aria-pressed") === "true";
+    const indices = () => rows.flatMap((node, i) => (picked(node) ? [i] : []));
+    const confirm = el("confirmImport"),
+      cancel = el("cancelImport");
+    function update() {
+      if (projectFile) return;
+      const chosen = indices(),
+        count = chosen.reduce((n, i) => n + midi.groups[i].notes.length, 0);
+      const issue =
+        chosen.length > 8
+          ? "Choose up to 8 instrument layers."
+          : count > 12000
+            ? "Choose up to 12,000 notes."
+            : !chosen.length && !picked(drums)
+              ? "Select at least one part."
+              : "";
+      warning.textContent = issue || (rows.length > 8 ? chosen.length + " of 8 layers selected" : "");
+      confirm.disabled = !!issue;
+    }
+    function close(confirming = false) {
+      if (!confirming) fx.scatter(card, "dialog");
+      fx.finish(card);
+      removeVeil(panel);
+      $(".desk").inert = false;
+      el("save").focus({ preventScroll: true });
+    }
+    cancel.onclick = () => close();
+    confirm.onclick = () => {
+      const chosen = indices();
+      const next = projectFile ? midi : midi.project(chosen, picked(drums));
+      const drumsOnly =
+        !next.layers.some((l) => l.notes.length) && next.steps.some((row) => row.some(Boolean));
+      const source = dialogInk(card);
+      close(true);
+      loadSong(next, false, drumsOnly, source);
+    };
+    panel.onkeydown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      } else if (e.key === "Tab") {
+        const first = parts.firstChild || cancel,
+          last = confirm.disabled ? cancel : confirm;
+        if (document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+    };
+    update();
+    $(".desk").inert = true;
+    cancel.focus({ preventScroll: true });
+    fx.unfold(card);
+  }
+
   click("save", (event) => {
     openPop(
       "save",
@@ -734,6 +908,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       '<div class="sessionList">' +
         btn("new", "Start fresh", "plus", "Start fresh") +
         btn("open", "Open project", "piano", "Open project") +
+        btn("importMidi", "Import MIDI", "import", "Import MIDI") +
         btn("project", "Download project", "export", "Download project") +
         (valid(lastDraft) ? btn("resume", "Resume last session", "undo", "Resume last session") : "") +
         btn(
@@ -758,22 +933,8 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       download(JSON.stringify(s), "application/json", ".daw.json");
       hidePop();
     });
-    click("open", () => {
-      const n = document.createElement("input");
-      n.type = "file";
-      n.accept = ".json,application/json";
-      n.onchange = async () => {
-        try {
-          if (!n.files[0] || n.files[0].size > 32 * 1024 * 1024) throw Error();
-          const data = I.normalize(JSON.parse(await n.files[0].text()));
-          if (!disposed) loadSong(data);
-        } catch {
-          message("Choose a DAW project file");
-        }
-      };
-      n.click();
-      hidePop();
-    });
+    click("open", () => chooseFile(false));
+    click("importMidi", () => chooseFile(true));
     if (valid(lastDraft)) click("resume", () => loadSong(lastDraft));
     if (valid(saved)) click("load", () => loadSong(saved));
   });
@@ -818,14 +979,45 @@ window.buildInstrument = function (root, exit, instrumentContext) {
   click("undo", () => restore(undo, redo));
   click("redo", () => restore(redo, undo));
 
-  function loadSong(source, fresh = false) {
+  function removeVeil(panel) {
+    panel.remove();
+    if (reduceMotion()) return;
+    // Let the studio show through underneath the disintegrating lettering.
+    const shade = document.createElement("div");
+    shade.className = "veilRelease";
+    shade.ariaHidden = "true";
+    root.append(shade);
+    const fade = shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 510, easing: "ease-in-out" });
+    fade.onfinish = fade.oncancel = () => shade.remove();
+  }
+  function dialogInk(card) {
+    if (reduceMotion()) return null;
+    const label = card.getBoundingClientRect();
+    const letters = fx.captureInk(card).map((p) => {
+      const x = p.x - label.x,
+        y = p.y - label.y;
+      return { x, y, u: x / label.width, v: y / label.height, alpha: p.alpha };
+    });
+    if (!letters.length) return null;
+    return { label, letters, dialog: true, remove() {} };
+  }
+  function loadSong(source, fresh = false, drums = false, launch = null) {
     hidePop();
     stop();
     remember();
-    tab = fresh && tab === 1 ? 1 : 0;
+    tab = drums || (fresh && tab === 1) ? 1 : 0;
     tool = "draw";
     if (fresh) synthTab = 0;
-    resetScore(I.normalize(source), fresh);
+    const next = I.normalize(source);
+    if (!launch) return resetScore(next, fresh);
+    finishChoice();
+    flyingScore = true;
+    try {
+      resetScore(next);
+    } finally {
+      flyingScore = false;
+    }
+    settleChoice = window.scatterChoice(root, drums, launch);
   }
   change("song", (v) => loadSong(I.song(+v)));
   function initAudio() {
@@ -902,7 +1094,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     follow = !follow;
     pressed("follow", follow);
     if (viewport && playing) {
-      if (follow) viewport.follow(position());
+      if (follow) viewport.follow(position(), true);
       else viewport.pan(viewStart);
     }
   });
@@ -930,11 +1122,10 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     if (record) message("Recording keyboard");
   });
   change("tone", (name) => {
-    remember();
-    active().patch = I.patch(name);
-    updateAudio();
-    if (tab >= 2) render();
-    preview(12 * (oct + 1));
+    if (Object.hasOwn(I.families, name)) return applySound(I.patch(name));
+    const entry = presetBank().find((a) => presetKey(a) === name);
+    if (entry) applySound(entry.patch);
+    else toneLabel();
   });
   function dragHistory(n, fn) {
     let edited = false;
@@ -1014,9 +1205,12 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     }
     origin = preRoll - I.seconds(s, head);
     scheduled = Math.ceil(head * 4) / 4;
+    // Restart only the remaining part of held notes when entering mid-phrase.
+    // A note exactly on the new beat is handled once by the normal scheduler.
+    if (head > 0) rack.resumePhrase(head, preRoll, endLoop());
     playing = true;
     stateUI();
-    if (follow) viewport?.follow(head);
+    if (follow) viewport?.follow(head, true);
     schedule();
     timer = setInterval(schedule, 24);
   }
@@ -1044,6 +1238,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     const was = playing;
     pause();
     head = clamp(t, 0, total() - 0.25);
+    if (head < startLoop() || head >= endLoop()) viewport?.clearLoop();
     if (was) play();
     paint();
   }
@@ -1088,6 +1283,35 @@ window.buildInstrument = function (root, exit, instrumentContext) {
   function put(n) {
     active().notes = notes().filter((a) => a === n || a.p !== n.p || a.t >= n.t + n.d || a.t + a.d <= n.t);
     if (!notes().includes(n)) notes().push(n);
+  }
+  // Moving an entire phrase should cost one pass over the layer. Fall back
+  // to the single-note ordering rule if two edits collide with each other.
+  function putGroup(changes) {
+    if (changes.length < 8) return changes.forEach(put);
+    const lanes = new Map(),
+      edited = new Set(changes);
+    for (const n of changes) {
+      if (!lanes.has(n.p)) lanes.set(n.p, []);
+      lanes.get(n.p).push(n);
+    }
+    for (const lane of lanes.values()) {
+      lane.sort((a, b) => a.t - b.t);
+      if (lane.some((n, i) => i && lane[i - 1].t + lane[i - 1].d > n.t)) return changes.forEach(put);
+    }
+    const kept = notes().filter((n) => {
+      if (edited.delete(n)) return true;
+      const lane = lanes.get(n.p);
+      if (!lane) return true;
+      let lo = 0,
+        hi = lane.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (lane[mid].t + lane[mid].d <= n.t) lo = mid + 1;
+        else hi = mid;
+      }
+      return !lane[lo] || lane[lo].t >= n.t + n.d;
+    });
+    active().notes = kept.concat([...edited]);
   }
   const positions = [
     "KeyZ",
@@ -1227,7 +1451,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     if (playing) {
       let t = position();
       if (ctx.currentTime >= preRoll && I.enabled(s, I.lane(s.active)) && s.mix[I.lane(s.active)].level)
-        for (const n of notes()) if (t >= n.t && t < n.t + n.d) pitches.add(n.p);
+        I.eachNote(notes(), t, t, (n) => pitches.add(n.p));
     }
     for (const p of shown)
       if (!pitches.has(p)) keyBox.firstChild.children[p - 21]?.classList.remove("struck");
@@ -1247,7 +1471,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     window,
     "keydown",
     (e) => {
-      if (!ready || root.inert || $(".freshVeil") || e.altKey) return;
+      if (!ready || root.inert || $(".freshVeil") || e.altKey || e.target === el("soundName")) return;
       if (e.key === "Escape" && viewport?.cancelSlice?.()) {
         e.preventDefault();
         return;
@@ -1264,6 +1488,15 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         return;
       }
       if (e.target === bpm || trigger || !pop.hidden || e.defaultPrevented) return;
+      if (viewport && e.key === "Home" && !e.target.matches("input,.seekGrip")) {
+        e.preventDefault();
+        if (!e.repeat) {
+          seek(0);
+          viewport.pan(0);
+          if (playing && follow) viewport.follow(0, true);
+        }
+        return;
+      }
       const k = e.key.toLowerCase(),
         cmd = e.ctrlKey || e.metaKey;
       if (cmd) {
@@ -1354,7 +1587,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       remember();
       extend(at + end - start);
       const added = src.map((n) => ({ ...n, t: n.t - start + at }));
-      added.forEach(put);
+      putGroup(added);
       selectedSet = new Set(added);
       viewport?.draw();
       viewport?.show(added[0]);
@@ -1389,7 +1622,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
           n.j = (Math.random() - 0.5) * 0.12;
         }
       }
-      arr.forEach(put);
+      putGroup(arr);
     }
     viewport?.draw();
     auto();
@@ -1545,14 +1778,15 @@ window.buildInstrument = function (root, exit, instrumentContext) {
           "%</output></label>" +
           range("swing", "Swing", s.swing, 0, 48) +
           "</div>") +
-      '<div class="lineCase"><div class="playline"></div></div></div>';
+      '<div class="lineCase"><div class="playline"><span class="seekGrip" role="slider" tabindex="0" aria-label="Playhead" aria-valuemin="0" data-tip="Drag to seek"></span></div></div></div>';
     const grid = $(".grid"),
       paper = $(".paper"),
       pitch = $(".pitch"),
       ruler = $(".ruler"),
       vel = $(".velocity"),
       box = $(".selectionBox"),
-      lineNode = $(".playline");
+      lineNode = $(".playline"),
+      grip = $(".seekGrip");
     let unit,
       row,
       W,
@@ -1565,7 +1799,10 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       history = false,
       cursor = -1,
       touch,
-      flush = 0;
+      flush = 0,
+      glideTarget = null,
+      catchUp = null,
+      previousTime = null;
     const xMap = $(".horizontal"),
       yMap = $(".vertical");
 
@@ -1573,10 +1810,86 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     // stays proportional to the viewport even hundreds of bars into a score.
     let shownStart = -1,
       shownEnd = 0;
-    const cells = new Map();
+    const cells = new Map(),
+      inkNodes = new Map(),
+      velocities = new Map();
+    let upper = -1,
+      lower = -1;
+    // Keep the current bar, its neighbours and a few pitch rows in reserve.
+    // Nodes crossing a window boundary stay alive, including sustained trails.
+    function visibleNotes(force, first, end) {
+      const top = Math.max(0, Math.floor(Y / row / 6) * 6 - 6);
+      const bottom = Math.min(rows, Math.ceil((Y + H) / row / 6) * 6 + 6);
+      if (!force && first === shownStart && end === shownEnd && top === upper && bottom === lower) return;
+      upper = top;
+      lower = bottom;
+      const blocks = new Set(),
+        stems = new Set();
+      const left = document.createDocumentFragment(),
+        bars = document.createDocumentFragment();
+      for (const [layerIndex, part] of s.layers.entries()) {
+        const ghost = layerIndex !== s.active;
+        if (ghost && !onion) continue;
+        I.eachNote(part.notes, first, Math.min(end, total()), (n, i) => {
+          if (n.t >= total()) return;
+          const selected = !ghost && selectedSet.has(n);
+          if (!ghost && n.t >= first) {
+            stems.add(n);
+            let stem = velocities.get(n);
+            if (!stem) {
+              stem = document.createElement("i");
+              velocities.set(n, stem);
+              bars.append(stem);
+            }
+            if (force || !stem.isConnected) {
+              stem.className = selected ? "stem selected" : "stem";
+              stem.dataset.index = i;
+              stem.style.left = n.t * unit + "px";
+              stem.style.setProperty("--vel", (100 * n.v) / 127 + "%");
+            }
+          }
+          const lane = 108 - n.p;
+          if (lane < top || lane >= bottom) return;
+          blocks.add(n);
+          let b = inkNodes.get(n);
+          if (!b) {
+            b = document.createElement("div");
+            inkNodes.set(n, b);
+            if (!ghost) b.append(document.createElement("i"));
+            left.append(b);
+          } else if (!force) return;
+          b.className = ghost ? "shadowNote" : selected ? "block selected" : "block";
+          if (!ghost) {
+            b.dataset.index = i;
+            b.dataset.tip = note(n.p) + " · " + n.v;
+          }
+          Object.assign(b.style, {
+            left: unit * n.t + "px",
+            top: lane * row + "px",
+            width: Math.max(3, unit * Math.min(n.d, total() - n.t) - 2) + "px",
+            height: row - 2 + "px",
+          });
+          b.style.setProperty("--energy", 0.53 + n.v * 0.0035);
+        });
+      }
+      for (const [n, b] of inkNodes)
+        if (!blocks.has(n)) {
+          glowing.delete(n);
+          inkNodes.delete(n);
+          b.remove();
+        }
+      for (const [n, b] of velocities)
+        if (!stems.has(n)) {
+          velocities.delete(n);
+          b.remove();
+        }
+      paper.append(left);
+      vel.append(bars);
+    }
     function showWindow(force = false) {
       const first = Math.max(0, Math.floor(X / unit / 16) * 16 - 16);
       const end = Math.min(extent(), Math.ceil((X + W) / unit / 16) * 16 + 16);
+      if (!drums) visibleNotes(force, first, end);
       if (!force && shownStart === first && shownEnd === end) return;
       shownStart = first;
       shownEnd = end;
@@ -1635,6 +1948,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       cursor = -1;
     }
     function resizeTime(growing = true) {
+      grip.setAttribute("aria-valuemax", total() * 4 - 1);
       wide = unit * extent();
       for (const a of [paper, ruler, vel].filter(Boolean)) a.style.width = wide + "px";
       paper.style.setProperty("--end", unit * total() + "px");
@@ -1676,10 +1990,22 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       ).join("");
       for (const p of shown) viewport?.light(p, true);
       pitch.style.gridTemplateRows = "repeat(" + rows + ",1fr)";
+      if (!drums) {
+        if (!paper.firstChild) {
+          const lanes = document.createDocumentFragment();
+          for (let i = 0; i < rows; i++) {
+            const lane = document.createElement("div");
+            lane.className = "toneRow" + (black(108 - i) ? " minor" : "");
+            lanes.append(lane);
+          }
+          paper.prepend(lanes);
+        }
+        for (const lane of paper.querySelectorAll(".toneRow")) lane.style.height = row + "px";
+      }
       pan(viewStart, (108 - viewPitch + 0.5) * row - H / 2);
       draw();
     }
-    function pan(t, top = Y) {
+    function pan(t, top = Y, time = position()) {
       X = clamp(t * unit, 0, Math.max(0, wide - W));
       Y = drums ? 0 : clamp(top, 0, Math.max(0, high - H));
       viewStart = X / unit;
@@ -1701,7 +2027,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         thumb.style[axis] = (100 * (Math.min(full, pos + size) - Math.max(0, pos))) / full + "%";
         m.setAttribute("aria-valuenow", Math.round(100 * clamp(pos / Math.max(1, full - size), 0, 1)));
       }
-      line(position());
+      line(time);
     }
     function mapDraw(m) {
       if (!m) return;
@@ -1753,68 +2079,22 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     function draw() {
       release();
       showWindow(true);
-      if (!drums) {
-        const block = (n, i, ghost = false) =>
-          n.t >= total()
-            ? ""
-            : '<div class="' +
-              (ghost ? "shadowNote" : "block" + (selectedSet.has(n) ? " selected" : "")) +
-              '" ' +
-              (ghost ? "" : 'data-index="' + i + '" data-tip="' + note(n.p) + " · " + n.v + '"') +
-              ' style="left:' +
-              unit * n.t +
-              "px;top:" +
-              row * (108 - n.p) +
-              "px;width:" +
-              Math.max(3, unit * Math.min(n.d, total() - n.t) - 2) +
-              "px;height:" +
-              (row - 2) +
-              "px;--energy:" +
-              (0.53 + n.v * 0.0035) +
-              '">' +
-              (ghost ? "" : "<i></i>") +
-              "</div>";
-        paper.innerHTML =
-          Array.from(
-            { length: 88 },
-            (_, i) =>
-              '<div class="toneRow ' +
-              (black(108 - i) ? "minor" : "") +
-              '" style="height:' +
-              row +
-              'px"></div>',
-          ).join("") +
-          (onion
-            ? s.layers
-                .map((l, i) => (i === s.active ? "" : l.notes.map((n) => block(n, 0, true)).join("")))
-                .join("")
-            : "") +
-          notes()
-            .map((n, i) => block(n, i))
-            .join("");
-        vel.innerHTML = notes()
-          .map((n, i) =>
-            n.t >= total()
-              ? ""
-              : '<i data-index="' +
-                i +
-                '" class="stem ' +
-                (selectedSet.has(n) ? "selected" : "") +
-                '" style="left:' +
-                unit * n.t +
-                "px;--vel:" +
-                (n.v * 100) / 127 +
-                '%"></i>',
-          )
-          .join("");
-      }
       mapDraw(xMap);
       mapDraw(yMap);
       line(position());
     }
     function line(t) {
       const x = t * unit - X;
-      lineNode.hidden = x < 0 || x > W;
+      lineNode.hidden = x < -0.01 || x > W + 0.01;
+      const tick = Math.round(t * 4);
+      if (grip.dataset.tick !== String(tick)) {
+        grip.dataset.tick = tick;
+        grip.setAttribute("aria-valuenow", tick);
+        grip.setAttribute(
+          "aria-valuetext",
+          "Bar " + (Math.floor(t / 16) + 1) + ", beat " + (Math.floor((t % 16) / 4) + 1),
+        );
+      }
       lineNode.style.transform = "translate3d(" + x + "px,0,0)";
       if (drums && playing && cursor !== Math.floor(t)) {
         for (const b of paper.querySelectorAll(".current")) b.classList.remove("current");
@@ -1831,32 +2111,92 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     }
     function clearLoop() {
       const was = playing;
-      pause();
+      if (was) pause();
       rangeStart = rangeEnd = 0;
       loopBand();
       if (was) play();
     }
-    let mark;
+    // Ruler taps seek to 1/64. Grabbing the marker scrubs continuously;
+    // dragging empty ruler space still selects the loop, including on touch.
+    let mark, scrub;
+    const timeAt = (clientX) =>
+      clamp(Math.round(((clientX - grid.getBoundingClientRect().x + X) / unit) * 4) / 4, 0, total() - 0.25);
     ruler.onpointerdown = (e) => {
-      mark = clamp(Math.floor((e.clientX - ruler.getBoundingClientRect().x) / unit), 0, total() - 1);
+      if (e.button !== 0 || !e.isPrimary) return;
+      haltGlide();
+      mark = { x: e.clientX, t: timeAt(e.clientX) };
       ruler.setPointerCapture(e.pointerId);
     };
     ruler.onpointerup = (e) => {
-      const end = clamp(Math.floor((e.clientX - ruler.getBoundingClientRect().x) / unit), 0, total() - 1);
-      if (Math.abs(end - mark) >= 2) {
-        const was = playing;
-        pause();
-        rangeStart = Math.floor(Math.min(mark, end) / 4) * 4;
-        rangeEnd = Math.ceil((Math.max(mark, end) + 1) / 4) * 4;
-        loop = true;
-        pressed("loop", true);
-        loopBand();
-        head = rangeStart;
-        if (was) play();
-        paint();
-      } else seek(mark);
+      if (!mark || !e.isPrimary) return;
+      const end = timeAt(e.clientX),
+        start = mark.t,
+        moved = Math.abs(e.clientX - mark.x);
+      mark = null;
+      if (moved < 6 || Math.abs(end - start) < 2) return seek(start);
+      const was = playing;
+      pause();
+      rangeStart = Math.floor(Math.min(start, end) / 4) * 4;
+      rangeEnd = Math.min(total(), (Math.floor(Math.max(start, end) / 4) + 1) * 4);
+      loop = true;
+      pressed("loop", true);
+      loopBand();
+      head = rangeStart;
+      if (was) play();
+      paint();
     };
+    ruler.onpointercancel = () => (mark = null);
     ruler.ondblclick = clearLoop;
+    grip.onpointerdown = (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      e.preventDefault();
+      haltGlide();
+      scrub = { was: playing, from: position() };
+      pause();
+      grip.setPointerCapture(e.pointerId);
+      grip.classList.add("scrubbing");
+    };
+    grip.onpointermove = (e) => {
+      if (!scrub || !e.isPrimary) return;
+      const r = grid.getBoundingClientRect();
+      const delta = e.clientX - clamp(e.clientX, r.left, r.right);
+      if (delta) pan(clamp(viewStart + (delta / unit) * 0.2, 0, Math.max(0, total() - W / unit)));
+      head = timeAt(e.clientX);
+      paint();
+    };
+    grip.onpointerup = (e) => {
+      if (scrub && e.isPrimary) scrub.to = timeAt(e.clientX);
+    };
+    grip.onlostpointercapture = () => {
+      if (!scrub) return;
+      const { was, from, to } = scrub;
+      scrub = null;
+      grip.classList.remove("scrubbing");
+      if (!grid.isConnected) return;
+      seek(to ?? from);
+      if (was && !document.hidden) play();
+    };
+    grip.ondblclick = clearLoop;
+    grip.onkeydown = (e) => {
+      const delta = e.shiftKey ? 16 : 1;
+      const t = {
+        Home: 0,
+        End: total() - 0.25,
+        ArrowLeft: position() - delta,
+        ArrowRight: position() + delta,
+      }[e.key];
+      if (typeof t !== "number") return;
+      e.preventDefault();
+      seek(t);
+      if (lineNode.hidden) {
+        pan(head - (0.32 * W) / unit);
+        if (playing && follow) followCursor(head, true);
+      }
+    };
+    function haltGlide() {
+      cancelAnimationFrame(flush);
+      glideTarget = null;
+    }
     function manual() {
       if (follow && playing) {
         follow = false;
@@ -1865,7 +2205,10 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     }
     function glide(x, y) {
       if (x !== X) manual();
-      cancelAnimationFrame(flush);
+      haltGlide();
+      x = clamp(x, 0, Math.max(0, wide - W));
+      y = clamp(y, 0, Math.max(0, high - H));
+      glideTarget = { x, y };
       let from = X,
         start = performance.now(),
         old = Y;
@@ -1875,10 +2218,12 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         let f = 1 - (1 - t) ** 3;
         pan((from === x && follow && playing ? X : from + (x - from) * f) / unit, old + (y - old) * f);
         if (t < 1) flush = requestAnimationFrame(update);
+        else glideTarget = null;
       };
       flush = requestAnimationFrame(update);
     }
     function scale(d, pivot = 0.5) {
+      haltGlide();
       manual();
       const anchor = (X + W * pivot) / unit;
       zoom = clamp(zoom * d, 0.42, 3);
@@ -1895,10 +2240,14 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       }
       const horizontal = drums || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
       const delta = horizontal ? e.deltaX || e.deltaY : e.deltaY;
-      if (Math.abs(delta) < 41) {
+      if (Math.abs(delta) < 41 && !glideTarget) {
         if (horizontal) manual();
         pan((X + (horizontal ? delta : 0)) / unit, Y + (horizontal ? 0 : delta));
-      } else glide(X + (horizontal ? delta : 0), Y + (horizontal ? 0 : delta));
+      } else
+        glide(
+          horizontal ? (glideTarget?.x ?? X) + delta : X,
+          (glideTarget?.y ?? Y) + (horizontal ? 0 : delta),
+        );
     };
     for (const m of [xMap, yMap].filter(Boolean)) {
       const vert = m === yMap;
@@ -1913,7 +2262,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       };
       m.onpointerdown = (e) => {
         if (!vert) manual();
-        cancelAnimationFrame(flush);
+        haltGlide();
         m.setPointerCapture(e.pointerId);
         grab = e.target === m.lastChild ? target(e) - (vert ? Y : X) : (vert ? H : W) / 2;
         move(e);
@@ -1936,7 +2285,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       drums ? audition(+b.dataset.lane + 1) : preview(+b.dataset.pitch);
     };
     const getCell = (i, j) => cells.get(j)?.[i];
-    const find = (n) => paper.querySelector('.block[data-index="' + notes().indexOf(n) + '"]');
+    const find = (n) => inkNodes.get(n);
     function form(n, out = false) {
       const b = find(n);
       if (b) fx.note(b, out);
@@ -2082,7 +2431,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       fx.finish(scene);
       finishChoice();
       hideTip();
-      cancelAnimationFrame(flush);
+      haltGlide();
       const q = locationOf(e),
         hit = e.target.closest(".block"),
         n = hit && notes()[hit.dataset.index];
@@ -2143,7 +2492,9 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         : e.clientX > hit.getBoundingClientRect().right - Math.min(11, hit.offsetWidth * 0.32)
           ? "size"
           : "move";
-      drag.items = [...selectedSet].filter((k) => notes().includes(k)).map((k) => ({ n: k, ...k }));
+      drag.items = notes()
+        .filter((k) => selectedSet.has(k))
+        .map((k) => ({ n: k, ...k }));
       drag.target = current;
       drag.prev = current.p;
       draw();
@@ -2214,26 +2565,25 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       for (const a of list) {
         const n = a.n,
           b = find(n);
-        if (!b) continue;
         if (drag.type === "move") {
           n.t = a.t + dt;
           n.p = a.p + dp;
         } else {
           const old = n.d;
           n.d = clamp(drag.type === "new" ? delta + snap : a.d + delta, Math.min(snap, a.d), total() - n.t);
-          if (n.d !== old) fx.edge(b, n.d < old);
+          if (b && n.d !== old) fx.edge(b, n.d < old);
           stepSize = n.d;
         }
+        velocities.get(n)?.style.setProperty("left", n.t * unit + "px");
+        if (!b) continue;
         Object.assign(b.style, {
           left: n.t * unit + "px",
           top: (108 - n.p) * row + "px",
           width: Math.max(3, n.d * unit - 2) + "px",
         });
         b.classList.add("placing");
-        vel
-          .querySelector('.stem[data-index="' + b.dataset.index + '"]')
-          ?.style.setProperty("left", n.t * unit + "px");
       }
+      I.invalidateNotes(notes());
       if (drag.prev !== drag.target.p) {
         preview(drag.target.p);
         drag.prev = drag.target.p;
@@ -2243,7 +2593,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       if (!drag) return;
       drag.overlay?.remove();
       if (drag.items && drag.moved) {
-        for (const a of drag.items) put(a.n);
+        putGroup(drag.items.map((a) => a.n));
         draw();
         form(drag.target);
       }
@@ -2259,7 +2609,13 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         const r = vel.getBoundingClientRect();
         noteEdit.v = clamp(Math.round(((r.bottom - e.clientY) * 127) / r.height), 1, 127);
         $(".velname").textContent = noteEdit.v;
-        draw();
+        // A velocity edit changes no timing or geometry.
+        velocities.get(noteEdit)?.style.setProperty("--vel", (100 * noteEdit.v) / 127 + "%");
+        const item = find(noteEdit);
+        if (item) {
+          item.style.setProperty("--energy", 0.53 + noteEdit.v * 0.0035);
+          item.dataset.tip = note(noteEdit.p) + " · " + noteEdit.v;
+        }
       };
       vel.onpointerdown = (e) => {
         const time = (e.clientX - vel.getBoundingClientRect().x) / unit;
@@ -2285,9 +2641,32 @@ window.buildInstrument = function (root, exit, instrumentContext) {
         if (playing) origin = ctx.currentTime - I.seconds(s, t);
         $(".swing output").textContent = v + "%";
       });
-    function followCursor(t) {
-      if (drag) return;
-      pan(t - (0.32 * W) / unit, Y);
+    function followCursor(t, resume = false) {
+      if (drag || scrub) return;
+      // Ease the camera up to playback speed around the anchor. Both
+      // position and velocity match on either side of the handoff.
+      const x = t * unit - 0.32 * W,
+        band = 0.095 * W;
+      const target = x <= -band ? 0 : x >= band ? x : (x + band) ** 2 / (4 * band);
+      const now = performance.now();
+      if (resume) {
+        haltGlide();
+        const offset = X - target;
+        catchUp =
+          !reduceMotion() && Math.abs(offset) > 0.5 && Math.abs(offset) < W * 2
+            ? { start: now, offset }
+            : null;
+      } else if (previousTime !== null && t < previousTime - 0.05) catchUp = null;
+      previousTime = t;
+      let correction = 0;
+      if (catchUp) {
+        const u = clamp((now - catchUp.start) / 355, 0, 1);
+        correction = catchUp.offset * (1 - u) ** 2 * (1 + 2 * u);
+        if (u >= 1) catchUp = null;
+      }
+      const next = target + correction;
+      if (Math.abs(next - X) < 0.001) line(t);
+      else pan(next / unit, Y, t);
     }
     function hit(t, ms) {
       const k = Math.floor(4 * t);
@@ -2305,14 +2684,14 @@ window.buildInstrument = function (root, exit, instrumentContext) {
                 if (s.steps[i][step / 4] && I.enabled(s, i + 1)) fx.hit(getCell(i, step / 4), x);
               }
         } else if (I.enabled(s, I.lane(s.active)) && s.mix[I.lane(s.active)].level) {
-          for (const n of notes()) {
-            if (n.t > t || n.t + n.d <= t || glowing.has(n)) continue;
+          I.eachNote(notes(), t, t, (n) => {
+            if (glowing.has(n)) return;
             const b = find(n);
-            if (!b) continue;
+            if (!b) return;
             glowing.set(n, b);
             b.classList.add("sounding");
             if (t - n.t < 0.55) fx.hit(b, x);
-          }
+          });
         }
         last = k;
       }
@@ -2337,6 +2716,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       layout,
       pan,
       resizeTime,
+      clearLoop,
       follow: followCursor,
       cancelSlice() {
         if (drag?.type !== "blade") return false;
@@ -2472,6 +2852,182 @@ window.buildInstrument = function (root, exit, instrumentContext) {
 
   let liveScope = null,
     scopeMode = "master";
+  function presetBank() {
+    const bank = read("presets");
+    if (!Array.isArray(bank)) return [];
+    const sounds = [];
+    for (const entry of bank) {
+      try {
+        sounds.push(I.preset(entry));
+      } catch {
+        /* Skip only unreadable entries. */
+      }
+    }
+    return sounds;
+  }
+  const keyFor = (name) => "@" + name.toLowerCase();
+  const presetKey = (entry) => keyFor(entry.patch.presetName);
+  const familyOf = (value) => (value.startsWith("@") ? "My sounds" : I.families[value]);
+  function toneLabel() {
+    const p = active().patch;
+    const b = el("tone");
+    b.querySelector("span").textContent = p.presetName || p.name;
+    b.value = p.presetName ? keyFor(p.presetName) : p.name;
+    b.dataset.tip = p.presetName || "Instrument sound";
+  }
+  function applySound(p) {
+    releaseAll();
+    remember();
+    active().patch = clone(p);
+    toneLabel();
+    updateAudio();
+    if (tab >= 2) render();
+    preview(12 * (oct + 1));
+  }
+  function presetMenu(event) {
+    const layer = active();
+    openPop(
+      "presets",
+      event,
+      '<section class="patchBank" aria-label="Synth presets"><div class="fileHead"><h3>My sounds</h3>' +
+        btn("dismiss", "Close presets", "exit") +
+        '</div><label for="st-soundName">Preset name</label>' +
+        '<input type="text" id="st-soundName" maxlength="48" autocomplete="off" placeholder="Give this sound a name" spellcheck="false">' +
+        '<div class="patchActions">' +
+        btn("storePatch", "Save preset on this device", "save", "Save locally") +
+        btn("exportPatch", "Download preset", "export", "Download") +
+        "</div>" +
+        '<div class="fileStatus" role="status"></div><div class="savedSounds"></div>' +
+        btn("importPatch", "Import preset", "import", "Import preset") +
+        "</section>",
+    );
+    if (pop.hidden) return;
+    const field = el("soundName"),
+      info = $(".fileStatus"),
+      library = $(".savedSounds");
+    field.value = layer.patch.presetName || "";
+    let confirmKey = "";
+    const clearPrompt = () => {
+      confirmKey = "";
+      el("storePatch").querySelector("span").textContent = "Save locally";
+      info.textContent = "";
+    };
+    field.oninput = clearPrompt;
+    field.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        el("storePatch").click();
+      }
+    };
+    function soundFile() {
+      const presetName = I.cleanName(field.value);
+      if (!presetName) {
+        info.textContent = "Enter a preset name first.";
+        field.focus();
+        return;
+      }
+      return I.preset({ format: "nihal.synth", version: 1, patch: { ...layer.patch, presetName } });
+    }
+    function downloadSound(entry) {
+      download(JSON.stringify(entry), "application/json", ".synth.json", entry.patch.presetName);
+    }
+    click("exportPatch", () => {
+      const entry = soundFile();
+      if (entry) downloadSound(entry);
+    });
+    click("storePatch", () => {
+      const entry = soundFile();
+      if (!entry || active() !== layer) return;
+      const sounds = presetBank(),
+        key = presetKey(entry);
+      if (sounds.some((a) => presetKey(a) === key) && confirmKey !== key) {
+        confirmKey = key;
+        info.textContent = "A sound with this name already exists. Replace the saved copy?";
+        el("storePatch").querySelector("span").textContent = "Replace";
+        return;
+      }
+      if (!write("presets", [entry, ...sounds.filter((a) => presetKey(a) !== key)])) {
+        info.textContent = "Storage unavailable. Download a copy instead.";
+        return;
+      }
+      layer.patch.presetName = entry.patch.presetName;
+      auto();
+      toneLabel();
+      hidePop();
+      el("presets").focus({ preventScroll: true });
+      fx.form(el("tone"), null, "detail");
+      message("Preset saved on this device");
+    });
+    click("importPatch", () => {
+      const file = document.createElement("input");
+      file.type = "file";
+      file.accept = ".json,application/json";
+      file.onchange = async () => {
+        const f = file.files[0];
+        if (!f) return;
+        try {
+          if (f.size > 65536) throw Error();
+          const entry = I.preset(JSON.parse(await f.text()));
+          if (disposed || !field.isConnected || active() !== layer) return;
+          hidePop();
+          applySound(entry.patch);
+          message("Preset loaded. Save locally to keep a copy.");
+        } catch {
+          if (field.isConnected) info.textContent = "Choose a valid .synth.json preset.";
+        }
+      };
+      file.click();
+    });
+    for (const entry of presetBank()) {
+      const row = document.createElement("div"),
+        name = entry.patch.presetName;
+      row.innerHTML =
+        '<button class="loadSound"><span></span></button><button>' +
+        glyph("export") +
+        "</button><button>" +
+        glyph("trash") +
+        "</button>";
+      const [load, save, remove] = row.children;
+      load.firstChild.textContent = name;
+      load.setAttribute("aria-label", "Load " + name);
+      save.setAttribute("aria-label", "Download " + name);
+      remove.setAttribute("aria-label", "Remove " + name);
+      load.onclick = () => {
+        hidePop();
+        applySound(entry.patch);
+      };
+      save.onclick = () => downloadSound(entry);
+      remove.onclick = () => {
+        if (!remove.dataset.confirm) {
+          clearPrompt();
+          remove.dataset.confirm = "yes";
+          remove.textContent = "Remove?";
+          remove.setAttribute("aria-label", "Confirm removal of " + name);
+          remove.onblur = () => {
+            delete remove.dataset.confirm;
+            remove.innerHTML = glyph("trash");
+            remove.setAttribute("aria-label", "Remove " + name);
+          };
+          return;
+        }
+        if (
+          write(
+            "presets",
+            presetBank().filter((a) => presetKey(a) !== presetKey(entry)),
+          )
+        ) {
+          row.remove();
+          clearPrompt();
+          info.textContent = "Removed from this device.";
+        }
+      };
+      library.append(row);
+    }
+    // All rows and the current name participate in the same dust reveal.
+    fx.finish(pop);
+    fx.unfold(pop, originOf(el("presets"), event));
+  }
+
   function synth() {
     const p = active().patch,
       current = I.patch(p.name);
@@ -2481,9 +3037,11 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       btn("voice", "Synth voice", null, "Voice") +
       btn("effects", "Synth effects", null, "FX") +
       "</div>" +
+      btn("presets", "Synth presets", "library", "Presets") +
       btn("glide", "Glide between notes", null, "Glide") +
       btn("reset", "Reset sound", "undo", "Reset") +
       btn("test", "Audition sound", "play", "Test");
+    click("presets", presetMenu);
     for (const [i, key] of ["voice", "effects"].entries()) {
       pressed(key, i === synthTab);
       click(key, (e) => {
@@ -2502,6 +3060,7 @@ window.buildInstrument = function (root, exit, instrumentContext) {
     click("reset", () => {
       remember();
       active().patch = current;
+      toneLabel();
       updateAudio();
       render();
     });
@@ -3015,8 +3574,8 @@ window.buildInstrument = function (root, exit, instrumentContext) {
       ch.style.order = i - 8;
       ch.classList.toggle("activeChannel", i === s.active);
       let n = ch.querySelector(".mixName");
-      n.innerHTML =
-        '<button class="mixSelect">Layer ' + (i + 1) + "<small>" + l.patch.name + "</small></button>";
+      n.innerHTML = '<button class="mixSelect">Layer ' + (i + 1) + "<small></small></button>";
+      n.querySelector("small").textContent = l.patch.presetName || l.patch.name;
       n.firstChild.onclick = () => switchLayer(i);
     });
     s.mix.forEach((ch, i) => {
